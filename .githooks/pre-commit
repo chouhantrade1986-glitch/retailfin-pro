@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "[RetailFin Pro] Running pre-commit rule gate..."
+node .githooks/check-rules.mjs

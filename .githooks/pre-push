@@ -1,0 +1,4 @@
+#!/bin/sh
+echo "[RetailFin Pro] Running pre-push gates (rules + production build)..."
+npm run check:rules || exit 1
+npm run build

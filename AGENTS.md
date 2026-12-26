@@ -1,85 +1,103 @@
-# AGENTS.md — RetailFin Pro (Strict Multi-AI Working Rules)
+# AGENTS.md — RetailFin Pro (Strict Multi-AI Constitution & Rule Gate)
 
-> **Owner note (हिंदी):** यह फ़ाइल इस प्रोजेक्ट पर काम करने वाले हर AI का पालन करने वाला मुख्य नियम-पुस्तक है। हर AI को सबसे पहले `AGENTS.md` और `PROJECT-STATUS.md` पढ़ना है। रिपॉज़िटरी Public है — इसलिए कोई भी पासवर्ड, टोकन या API कुंजी कभी किसी फ़ाइल में नहीं लिखी जाएगी।
+> **Owner note (हिंदी):** यह फ़ाइल इस प्रोजेक्ट का सर्वोच्च कानून है। इसमें नियम सिर्फ लिखे नहीं हैं — `.githooks/` के अंदर ऑटोमेटिक प्रोग्राम (Git hooks) लगे हैं जो गलत फ़ोल्डर, अनचाही रिपोर्ट/नोट्स फ़ाइलें, बैकअप कॉपी, गुप्त टोकन या टूटे हुए कोड को **कमिट और पुश होने से ही रोक देते हैं**।
 
 ---
 
-## 1. Project Identity & Boundaries (STRICT)
+## 0. North-Star Goal (उद्देश्य — कभी मत भूलो)
 
-- **Project name:** RetailFin Pro (assisted fintech marketing + interactive demo website)
-- **Single Master Folder (ONLY place to edit files):**
+**Build RetailFin Pro into a polished, reliable, customer-facing fintech website/platform and keep it perfectly organized.**
+- Every change must serve this goal, an item in the **Approved Roadmap** inside `PROJECT-STATUS.md`, or a direct instruction from the owner.
+- AI limits can run out at any moment and the owner switches AIs frequently. Therefore **GitHub + the single master folder on the owner's computer are the only memory and only sources of truth.**
+- **Scope of updates is ONLY two places:** (1) Owner's computer folder below, and (2) GitHub repository `retailfin-pro`.
+  - YouTube, social media, blogging sites, external hosting (Netlify/Vercel/surge), or any third-party uploads are **strictly out of scope and forbidden** unless the owner explicitly asks in writing later. Live publishing (GitHub Pages) is deferred until the owner explicitly approves it.
+
+## 1. Project Identity & Zero-Deviation Boundaries (STRICT)
+
+- **Project name:** RetailFin Pro (assisted fintech website & interactive demo)
+- **ONLY Master Folder (no other location may be edited):**
   `C:\Users\Lenovo E530\Documents\fintech-website`
-- **GitHub Repository:** `https://github.com/chouhantrade1986-glitch/retailfin-pro` (**Public**), default branch `main`.
-- **ABSOLUTE ISOLATION RULE:** Never read, create, modify, move or delete files outside this master folder.
-  - **NEVER touch Electro Mart / `Electronic-Store` / any ElectroMart shortcut or folder.** It is a completely separate project.
-  - Do NOT work in the old `C:\Users\Lenovo E530\Documents\fintech website` (space in name) folder or any other scratch copy.
-- **SINGLE AI AT A TIME:** Never run two AI coding sessions on this project simultaneously. Only one AI edits and pushes at a time.
+- **ONLY GitHub Remote:** `https://github.com/chouhantrade1986-glitch/retailfin-pro.git` (**Public**), branch `main`.
+- **Absolute isolation:**
+  - **NEVER touch Electro Mart / `Electronic-Store`** or any ElectroMart files, shortcuts, folders or processes.
+  - NEVER work in `C:\Users\Lenovo E530\Documents\fintech website` (old folder with space), workspace copies, or any temporary clone. Work only in the master folder above.
+- **One AI at a time:** Never run two AI coding sessions on this project concurrently. Owner switches AI by closing AI-1's session and starting AI-2.
 
-## 2. Mandatory Session Start Sequence (Do This Before Any Edit)
+## 2. Anti-Arbitrariness (No मनमानी) & Zero File/Report Sprawl Rules
 
-1. Run `git status` and `git pull --ff-only origin main` inside the master folder to get the latest committed state.
-2. Read this file (`AGENTS.md`) completely.
-3. Read `PROJECT-STATUS.md` completely — especially **Current State**, **Next Action** and **Blockers / WIP Notes**.
-4. Check `git log --oneline -5` to see what previous AIs just committed.
-5. Do NOT rely on memory from any earlier chat or AI session. The files in this repo and Git history are the only truth.
-6. Resume work from the exact **Next Action** in `PROJECT-STATUS.md` (or the owner's new explicit instruction, which takes priority — update `PROJECT-STATUS.md` to reflect it).
+AI sessions must never produce clutter or scattered documentation. The rule gate **mechanically blocks** violations:
 
-## 3. Incremental Checkpoint & Limit-Proof Handoff Rules (MOST IMPORTANT)
+1. **Allowed top-level items ONLY** (whitelist enforced by `.githooks/check-rules.mjs`):
+   - Folders: `.git`, `.githooks`, `src`, `node_modules`, `dist`
+   - Files: `.gitattributes`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `PROJECT-STATUS.md`, `NEW-AI-PROMPT.md`, `components.json`, `eslint.config.js`, `index.html`, `package.json`, `package-lock.json`, `postcss.config.js`, `tailwind.config.js`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`, `RetailFin-Website.bat`, `Start-Website.ps1`
+   - **Anything else at project root is rejected** — no `reports/`, `docs/`, `notes/`, `backup/`, `old/`, `temp/`, `scratch/`, `app/` subfolders, no extra `.md` files, no `.txt` notes, no dated report files, no new scripts or `.bat` files without owner's explicit approval.
+2. **No backup or duplicate files:** Never create `.bak`, `.orig`, `.old`, `.rej` or `*-copy.*` files inside the project. Use git history for backups.
+3. **Single source of truth for status:** Write progress, notes, plans and session history **ONLY inside `PROJECT-STATUS.md`**. Do not create `SUMMARY.md`, `REPORT.md`, `HANDOFF.md`, `TODO.md`, `CHANGELOG.md`, or chat-summary files.
+4. **Ideas vs Execution:** If you have a feature idea not requested by the owner, write it under `Owner Ideas (Not Approved Yet)` in `PROJECT-STATUS.md` — **do NOT build it** until approved.
+5. **New files inside `src/`:** Keep component structure clean. Put page sections in `src/sections/`, modals/small shared UI in `src/components/`, content data in `src/data/`. Never dump multiple unrelated utilities into random folders.
 
-AI usage limits can run out at any moment. To make switching to another AI seamless:
+## 3. Mandatory Session Start Sequence (Do This Before Any Edit)
 
-1. **Break work into small, self-contained milestones** (one feature or fix at a time).
-2. **Commit & push at EVERY completed milestone — never batch huge work:**
-   - Run `npm run build` first and make sure it passes with zero errors.
-   - Update `PROJECT-STATUS.md` (what is done, files changed, what is in progress, exact next step).
-   - `git add -A` → `git commit -m "<clear description>"` → `git push origin main`.
-3. **If you sense limit/context running low or the owner says "stop/switch AI":**
+Run these inside `C:\Users\Lenovo E530\Documents\fintech-website`:
+
+1. `git config core.hooksPath .githooks` — activates the shared rule-gate hooks on this clone.
+2. `git status` and `git pull --ff-only origin main` — get the exact latest state from GitHub. If pull fails or merge conflicts exist, **STOP and report to owner**; never force-merge or discard commits blindly.
+3. Read `AGENTS.md` completely.
+4. Read `PROJECT-STATUS.md` completely — Goal, Current State, In Progress, Next Action and Blockers.
+5. Run `git log --oneline -5` to see recent commits from previous AIs.
+6. Do NOT trust memory from a previous AI chat. Work from files + Git history only.
+
+## 4. Incremental Checkpoint & Limit-Proof Handoff Rules
+
+1. **Small milestones only:** Complete one small, coherent feature/fix at a time (e.g., one section, one dialog, one form flow).
+2. **Every milestone commit must include `PROJECT-STATUS.md` update** (enforced by pre-commit hook for `src/` changes) and pass `npm run build`.
+3. **Commit & push immediately after verification:**
+   - `git add <specific changed files>` (or `git add -A` only after running `npm run check:rules` — the pre-commit hook also enforces rules).
+   - `git commit -m "<clear description>"` (pre-commit hook runs automatically).
+   - `git push origin main` (pre-push hook runs `check:rules` and full `npm run build` automatically).
+4. **When limit/context is running low OR owner says "switch AI" / "stop":**
    - Stop starting new features immediately.
-   - Bring code to a compiling state (`npm run build` must pass; if broken, fix minimally or revert only your own broken uncommitted snippet safely).
-   - Update `PROJECT-STATUS.md` with exact `In Progress / WIP` details: file names, what is half-done, and exact remaining steps.
-   - Commit with `[WIP]` prefix (if incomplete) and `git push origin main` so nothing is lost locally.
-4. **NEVER use `git push --force`, `git reset --hard` on pushed commits, or rewrite shared history.** Never delete another AI's commits.
+   - Make sure `npm run build` passes (fix small compile errors or cleanly undo only your own broken uncommitted lines — never `git reset --hard` on pushed work).
+   - Update `PROJECT-STATUS.md` sections: **In Progress / WIP Notes** (exact file names, what is half-done, exact remaining steps), **Next Action**, and **Session Log**.
+   - Commit with `[WIP]` prefix and `git push origin main` before ending your turn. Never leave uncommitted work sitting only on disk at handoff.
 
-## 4. Tech Stack & Coding Standards
+## 5. Git & Push Safety Rules (Strict)
 
-- **Stack:** React 19 + TypeScript (strict) + Vite 7 + Tailwind CSS v3 + shadcn/ui + Lucide icons + Sonner toasts.
-- **Strict TypeScript rules (`tsconfig.app.json`):** `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`.
-  - Always use `import type { ... }` for type-only imports.
-  - No unused variables/imports; no `any` unless absolutely unavoidable and documented.
-- **Path alias:** `@/` maps to `src/`.
-- **UI rules:**
-  - Every button and link must do something real (handler, real anchor to an existing `id`, or dialog). No `href="#"` placeholders and no dead buttons.
-  - Responsive down to 375px mobile width with no horizontal overflow. Touch targets ≥44px.
-  - Use Lucide icons, not emojis as icons. Keep brand colors (blue-600 `#2563EB` family, slate-950 dark surfaces) and typography (`font-display` for headings, default DM Sans body).
-  - Customer-facing copy only — never put internal design-audit commentary ("Audit summary", "why this design is better", meta discussion) on the page.
-- **File structure:**
-  - `src/data/content.ts` — all static copy (services, billers, role tabs, steps, FAQs, policy text). Edit here for content changes.
-  - `src/sections/` — one component per homepage section (`Header`, `Hero`, `Services`, `BillPayments`, `RolePanels`, `Earnings`, `Features`, `Onboarding`, `PartnerSection`, `FaqSection`, `Footer`).
-  - `src/components/` — modals (`AuthDialog.tsx`, `InfoDialogs.tsx`) and `src/components/ui/*` (shadcn primitives; avoid editing ui primitives directly unless needed).
-  - `src/App.tsx` — page composition and shared modal/session state.
+- **Never** use `git push --force` / `--force-with-lease`, `git reset --hard` on shared commits, `git rebase` on pushed commits, or `git clean -fdx`.
+- **Never** commit `node_modules`, `dist`, `.env` or `.env.*` files.
+- **Never** pass custom `http.extraHeader` auth tokens on the command line or write tokens into `.git/config`. Use standard `git push` (Git Credential Manager handles login).
+- Branch of record is `main`. Do not create extra long-lived branches without owner approval.
 
-## 5. Quality Gate (Must Pass Before Every Push)
+## 6. Tech Stack, Build Gate & Coding Standards
 
-1. `npm run build` (`tsc -b && vite build`) exits with code 0.
-2. No broken internal anchor links (`#section` must have a matching `id`).
-3. No new browser console errors introduced (if browser testing tools are available, run a quick check).
-4. `PROJECT-STATUS.md` is updated and accurate — this file is part of every commit.
+- **Stack:** React 19 + TypeScript (strict) + Vite 7 + Tailwind CSS v3 + shadcn/ui (`src/components/ui/*`) + Lucide icons + Sonner toasts.
+- **Strict TS:** `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` are ON.
+  - Use `import type { ... }` for type-only imports; zero unused variables; no loose `any`.
+- **Pre-push build gate:** `npm run build` (`tsc -b && vite build`) must exit 0. If build fails, fix it before pushing.
+- **UI & interaction rules:**
+  - No dead buttons or links. No `href="#"` placeholders (only real anchors to existing `id`s).
+  - No internal design-audit commentary on the page (no "Audit Summary", "why this design is better", chat meta-discussion).
+  - Responsive at 375px mobile with no horizontal overflow; touch targets ≥44px.
+  - Use Lucide icons, not emojis. Keep brand palette (blue-600, slate-950, off-white `background`) and `font-display` headings unless owner asks for a rebrand.
+  - Keep demo honesty: simulated payments/logins marked as demo; browser `localStorage` keys (`rfp_user`, `rfp_leads`) documented.
 
-## 6. Security & Git Hygiene (Public Repo — Zero Tolerance)
+## 7. Security (Public Repository — Zero Tolerance, Mechanically Enforced)
 
-- **NEVER** put passwords, personal access tokens, API keys, `.env` values, Aadhaar/PAN real numbers or customer PII into code, commits, Markdown files or screenshots.
-- **NEVER** embed a token in the git remote URL (`git remote -v` must show clean `https://github.com/chouhantrade1986-glitch/retailfin-pro.git`).
-- `node_modules`, `dist`, and `.env` files must stay untracked (already in `.gitignore`; never force-add them).
-- Local demo data lives in browser `localStorage` (`rfp_user`, `rfp_leads`) — keep UI honest by marking simulated transactions as demo.
+- Staged changes are scanned by the pre-commit hook for GitHub tokens (`ghp_`, `gho_`, `github_pat_`...), OpenAI-style keys (`sk-...`) and private keys.
+- Never hardcode passwords, API keys, personal Aadhaar/PAN numbers or customer personal data in code or Markdown.
+- `git remote -v` must always be the clean HTTPS URL of `retailfin-pro` — never a URL containing `@` tokens.
 
-## 7. Local Server & Launcher Rules
+## 8. Local Server & Launcher Rules
 
-- **Launcher for owner:** `RetailFin-Website.bat` (double-click) in the project root, which runs `Start-Website.ps1`.
-- `Start-Website.ps1` picks a free port starting at `5188` (`5188`–`5219`), runs `npm run dev -- --port <port> --strictPort` and opens the browser only when the served HTML contains `RetailFin Pro`.
-- Do NOT modify ports or kill processes used by other apps (especially port 7100 / Kimi preview or Electro Mart's servers).
-- Running `npm run dev` directly starts Vite on its configured default port `3000` unless `--port` is passed.
+- Owner launches local site via `RetailFin-Website.bat` in master folder (runs `Start-Website.ps1`).
+- `Start-Website.ps1` selects a free port starting from `5188` and opens the browser only when HTML contains `RetailFin Pro`.
+- Direct `npm run dev` uses Vite config default port `3000`.
+- Never touch or kill processes/ports of other projects (Kimi preview port 7100, Electro Mart, etc.).
 
-## 8. Git Push Method for AI Assistants
+## 9. Project Structure Map
 
-- Use standard `git push origin main` (Git Credential Manager handles login on this machine).
-- If non-interactive mode is needed, never write credentials to disk or print them to stdout; do not pass custom auth headers that could cause GCM to erase cached credentials on a 401.
+- `src/data/content.ts` — all static content arrays (services, billers, role tabs, steps, FAQs, policies).
+- `src/sections/` — `Header.tsx`, `Hero.tsx`, `Services.tsx`, `BillPayments.tsx`, `RolePanels.tsx`, `Earnings.tsx`, `Features.tsx`, `Onboarding.tsx`, `PartnerSection.tsx`, `FaqSection.tsx`, `Footer.tsx`.
+- `src/components/` — `AuthDialog.tsx`, `InfoDialogs.tsx`, and `ui/` shadcn primitives (do not edit `ui/` primitives directly unless required).
+- `src/App.tsx` — page assembly, shared modal state and session handling.
+- `AGENTS.md` and `package.json` change policy: do not loosen the rule gate, remove hooks, or edit `ALLOWED_ROOT` whitelist on your own initiative. Changes to rules/hooks require explicit owner instruction.

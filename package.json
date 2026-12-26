@@ -1,5 +1,5 @@
 {
-  "name": "my-app",
+  "name": "retailfin-pro",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "check:rules": "node .githooks/check-rules.mjs --all"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
