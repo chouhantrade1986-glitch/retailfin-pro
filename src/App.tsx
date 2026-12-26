@@ -1,0 +1,107 @@
+import { useState } from "react";
+import { Toaster, toast } from "sonner";
+import { AuthDialog, type SessionUser } from "@/components/AuthDialog";
+import { PolicyDialog, ServiceDialog } from "@/components/InfoDialogs";
+import type { ServiceItem } from "@/data/content";
+import { Header } from "@/sections/Header";
+import { Hero } from "@/sections/Hero";
+import { Services } from "@/sections/Services";
+import { BillPayments } from "@/sections/BillPayments";
+import { RolePanels } from "@/sections/RolePanels";
+import { Earnings } from "@/sections/Earnings";
+import { Features } from "@/sections/Features";
+import { Onboarding } from "@/sections/Onboarding";
+import { PartnerSection } from "@/sections/PartnerSection";
+import { FaqSection } from "@/sections/FaqSection";
+import { Footer } from "@/sections/Footer";
+
+function getInitialUser(): SessionUser | null {
+  try {
+    const raw = localStorage.getItem("rfp_user");
+    return raw ? (JSON.parse(raw) as SessionUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function App() {
+  const [user, setUser] = useState<SessionUser | null>(getInitialUser);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
+  const [policyKey, setPolicyKey] = useState<"privacy" | "terms" | "refund" | null>(null);
+  const [partnerInterest, setPartnerInterest] = useState("");
+
+  function openAuth(mode: "login" | "signup") {
+    setAuthMode(mode);
+    setAuthOpen(true);
+  }
+
+  function handleAuthenticated(u: SessionUser) {
+    setUser(u);
+    try {
+      localStorage.setItem("rfp_user", JSON.stringify(u));
+    } catch {
+      // ignore storage failure
+    }
+    toast.success(`Welcome, ${u.name}!`, {
+      description: `Logged in as ${u.role} (demo session).`,
+    });
+  }
+
+  function handleLogout() {
+    setUser(null);
+    try {
+      localStorage.removeItem("rfp_user");
+    } catch {
+      // ignore
+    }
+    toast("Logged out successfully");
+  }
+
+  function scrollToPartner() {
+    document.getElementById("partner")?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <Header user={user} onOpenAuth={openAuth} onLogout={handleLogout} />
+      <main>
+        <Hero />
+        <Services onSelectService={setSelectedService} />
+        <BillPayments />
+        <RolePanels
+          onOpenSignup={() => openAuth("signup")}
+          onContactTeam={scrollToPartner}
+        />
+        <Earnings />
+        <Features />
+        <Onboarding />
+        <PartnerSection
+          interest={partnerInterest}
+          onSubmitted={(msg) => toast.success(msg)}
+        />
+        <FaqSection />
+      </main>
+      <Footer onPolicyClick={setPolicyKey} onSelectService={setSelectedService} />
+
+      <AuthDialog
+        open={authOpen}
+        onOpenChange={setAuthOpen}
+        initialMode={authMode}
+        onAuthenticated={handleAuthenticated}
+      />
+      <ServiceDialog
+        service={selectedService}
+        onClose={() => setSelectedService(null)}
+        onPartnerClick={(title) => {
+          setPartnerInterest(title);
+          setSelectedService(null);
+          window.setTimeout(scrollToPartner, 60);
+        }}
+      />
+      <PolicyDialog policyKey={policyKey} onClose={() => setPolicyKey(null)} />
+      <Toaster position="bottom-right" richColors closeButton />
+    </div>
+  );
+}
