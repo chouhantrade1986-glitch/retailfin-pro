@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Loader2, ShieldCheck, Store } from "lucide-react";
 import {
   Dialog,
@@ -38,14 +38,18 @@ export function AuthDialog({
   const [city, setCity] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevInitialMode, setPrevInitialMode] = useState(initialMode);
 
-  useEffect(() => {
+  if (open !== prevOpen || initialMode !== prevInitialMode) {
+    setPrevOpen(open);
+    setPrevInitialMode(initialMode);
     if (open) {
       setMode(initialMode);
       setError("");
       setSubmitting(false);
     }
-  }, [open, initialMode]);
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();

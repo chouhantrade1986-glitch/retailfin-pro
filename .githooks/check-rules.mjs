@@ -22,6 +22,10 @@ const ALLOWED_MD = new Set([
   "AGENTS.md", "CLAUDE.md", "README.md", "PROJECT-STATUS.md", "NEW-AI-PROMPT.md",
 ]);
 
+const ALLOWED_SRC_DIRS = new Set([
+  "components", "sections", "pages", "layouts", "data", "hooks", "lib", "services", "types",
+]);
+
 function git(args, allowFail = false) {
   try {
     return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -52,6 +56,18 @@ if (fs.existsSync(repoRoot)) {
     if (!ALLOWED_ROOT.has(entry.toLowerCase())) {
       errors.push(
         `UNAPPROVED TOP-LEVEL ITEM: "${entry}" is not allowed in this project root. Delete or move it out of the project folder. Only agreed project files/folders are permitted.`
+      );
+    }
+  }
+}
+
+// 1b. Strict src/ subfolder whitelist (prevents random src/v2, src/new-app, etc.)
+const srcDir = path.join(repoRoot, "src");
+if (fs.existsSync(srcDir)) {
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    if (entry.isDirectory() && !ALLOWED_SRC_DIRS.has(entry.name.toLowerCase())) {
+      errors.push(
+        `UNAPPROVED SRC SUBFOLDER: "src/${entry.name}" is not allowed. Use only: ${Array.from(ALLOWED_SRC_DIRS).join(", ")}.`
       );
     }
   }

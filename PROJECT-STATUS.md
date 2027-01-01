@@ -11,7 +11,7 @@
 - **Protected separate project:** Electro Mart / `Electronic-Store` — never touch, reference for edits, or run interference on it.
 
 ## 2. Snapshot
-- **Last updated:** 2026-12-26 (hardened multi-AI rules + mechanical git hook enforcement — Kimi)
+- **Last updated:** 2027-01-02 (Phase 0 complete: fixed ESLint errors, added `src/` folder whitelist, Micro-Commit & Forced Handoff rules, and Task ID roadmap)
 - **Branch:** `main`
 - **GitHub repo:** `https://github.com/chouhantrade1986-glitch/retailfin-pro` (Public)
 - **Build health:** Passing (`npm run build` passes via pre-push hook)
@@ -32,12 +32,22 @@ Implemented features:
 - **None.** Clean, committed state at this checkpoint.
 
 ## 5. Approved Roadmap & Next Action
-- **Next Action:** Awaiting owner's next explicit feature instruction for RetailFin Pro. If owner asks to continue autonomously, propose an item from Approved Backlog below and confirm before large changes.
-- **Approved Backlog (not started — pick only when owner chooses or confirms):**
-  1. *(Deferred by owner)* GitHub Pages auto-live workflow (build-checked) — do not enable until owner explicitly says to go live.
-  2. Separate full dashboard pages (Retailer / Distributor / Admin views beyond homepage tabs).
-  3. Real backend API for auth, leads and transactions (requires owner approval; never store secrets in this public repo).
-  4. Brand name / logo / color customization per owner's business identity.
+- **Next Action:** Awaiting owner's go-ahead to start **Phase 1 (App Shell & Routing)** or pick Task `T1` below. Every AI must follow Task IDs in order and update status (`[ ]` -> `[~]` -> `[x]`).
+- **Approved Backlog (Task-by-Task Roadmap):**
+  - **Phase 1 — Full App Shell & Routing:**
+    - `[ ] T0`: Add `react-router` `/app/*` portal routes + Sidebar/Topbar App Shell layout (`src/layouts/`, `src/pages/`).
+  - **Phase 2 — Finkeda-Style Retailer Portal Pages (Demo/Interactive):**
+    - `[ ] T1`: AEPS & mATM workflow page (biometric/card simulation + receipt).
+    - `[ ] T2`: Mobile/DTH Recharge + Credit Card & Education Bill Pay page.
+    - `[ ] T3`: Wallet Load Request + Move-to-Bank (Payout) + Passbook/Ledger page.
+    - `[ ] T4`: Travel Booking + Insurance/Loans lead page + Support Ticket page.
+  - **Phase 3 — Distributor & Admin Full Panels:**
+    - `[ ] T5`: Distributor Panel (Onboard Retailer, Fund Transfer, Team Commission).
+    - `[ ] T6`: Admin Panel (KYC Approval, Wallet Request Approval, Commission Slabs).
+  - **Phase 4 — Backend, Live APIs & Publishing (Requires explicit owner approval):**
+    - `[ ] T7`: Real backend API for auth/OTP, KYC, leads and transactions (never store secrets in this public repo).
+    - `[ ] T8`: Brand name / logo / color customization per owner's business identity.
+    - `[ ] T9`: *(Deferred by owner)* GitHub Pages auto-live workflow — do not enable until owner explicitly says to go live.
 
 ## 6. Owner Ideas (Not Approved Yet — Do NOT Build Without Owner Approval)
 - *(Empty)* — AIs write future suggestions here in 1 line each instead of building them arbitrarily.
@@ -48,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Gemini | Phase 0: Fixed 2 ESLint `set-state-in-effect` errors (`AuthDialog.tsx`, `PartnerSection.tsx`), added `src/` subfolder whitelist to `.githooks/check-rules.mjs`, added Micro-Commit & Forced Handoff rules to `AGENTS.md`, and added Task ID roadmap (`T0`–`T9`) to `PROJECT-STATUS.md` | Yes (`npm run build` + `check:rules` + custom lint) |
 | 2026-12-26 | Kimi | Added mechanical Git rule gates (`.githooks/` + `core.hooksPath`), strict top-level file whitelist, anti-report-sprawl & secret blocks, North-Star goal section in status file; clarified GitHub + computer only | Yes (pre-push build passed) |
 | 2026-12-26 | Kimi | Added multi-AI governance files (`AGENTS.md`, `CLAUDE.md`, `PROJECT-STATUS.md`, `NEW-AI-PROMPT.md`) | Yes (`275f5f8`) |
 | 2026-12-26 | Kimi | Added double-click launcher scripts (`RetailFin-Website.bat`, `Start-Website.ps1`) | Yes (`77f9f00`) |

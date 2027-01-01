@@ -34,7 +34,7 @@ AI sessions must never produce clutter or scattered documentation. The rule gate
 2. **No backup or duplicate files:** Never create `.bak`, `.orig`, `.old`, `.rej` or `*-copy.*` files inside the project. Use git history for backups.
 3. **Single source of truth for status:** Write progress, notes, plans and session history **ONLY inside `PROJECT-STATUS.md`**. Do not create `SUMMARY.md`, `REPORT.md`, `HANDOFF.md`, `TODO.md`, `CHANGELOG.md`, or chat-summary files.
 4. **Ideas vs Execution:** If you have a feature idea not requested by the owner, write it under `Owner Ideas (Not Approved Yet)` in `PROJECT-STATUS.md` — **do NOT build it** until approved.
-5. **New files inside `src/`:** Keep component structure clean. Put page sections in `src/sections/`, modals/small shared UI in `src/components/`, content data in `src/data/`. Never dump multiple unrelated utilities into random folders.
+5. **New files inside `src/`:** Keep component structure clean. Only allowed `src/` subfolders (enforced by `.githooks/check-rules.mjs`) are: `components/`, `sections/`, `pages/`, `layouts/`, `data/`, `hooks/`, `lib/`, `services/`, `types/`. Never create unapproved folders like `src/v2/` or `src/new-app/`.
 
 ## 3. Mandatory Session Start Sequence (Do This Before Any Edit)
 
@@ -49,16 +49,16 @@ Run these inside `C:\Users\Lenovo E530\Documents\fintech-website`:
 
 ## 4. Incremental Checkpoint & Limit-Proof Handoff Rules
 
-1. **Small milestones only:** Complete one small, coherent feature/fix at a time (e.g., one section, one dialog, one form flow).
+1. **Micro-Commit rule (small milestones only):** Complete one small, coherent feature/fix at a time (1–2 files or 1 Task ID from `PROJECT-STATUS.md`) and commit + push immediately — never wait until the end of a long session.
 2. **Every milestone commit must include `PROJECT-STATUS.md` update** (enforced by pre-commit hook for `src/` changes) and pass `npm run build`.
 3. **Commit & push immediately after verification:**
    - `git add <specific changed files>` (or `git add -A` only after running `npm run check:rules` — the pre-commit hook also enforces rules).
    - `git commit -m "<clear description>"` (pre-commit hook runs automatically).
    - `git push origin main` (pre-push hook runs `check:rules` and full `npm run build` automatically).
-4. **When limit/context is running low OR owner says "switch AI" / "stop":**
+4. **Forced Handoff at ~75% limit OR when owner says "WIP Checkpoint करो" / "switch AI" / "stop":**
    - Stop starting new features immediately.
    - Make sure `npm run build` passes (fix small compile errors or cleanly undo only your own broken uncommitted lines — never `git reset --hard` on pushed work).
-   - Update `PROJECT-STATUS.md` sections: **In Progress / WIP Notes** (exact file names, what is half-done, exact remaining steps), **Next Action**, and **Session Log**.
+   - Update `PROJECT-STATUS.md` sections **In Progress / WIP Notes** with 3 mandatory items: (1) exact incomplete files/functions, (2) what is already completed, (3) exact next step/Task ID for the next AI; plus **Next Action** and **Session Log**.
    - Commit with `[WIP]` prefix and `git push origin main` before ending your turn. Never leave uncommitted work sitting only on disk at handoff.
 
 ## 5. Git & Push Safety Rules (Strict)
@@ -73,7 +73,7 @@ Run these inside `C:\Users\Lenovo E530\Documents\fintech-website`:
 - **Stack:** React 19 + TypeScript (strict) + Vite 7 + Tailwind CSS v3 + shadcn/ui (`src/components/ui/*`) + Lucide icons + Sonner toasts.
 - **Strict TS:** `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` are ON.
   - Use `import type { ... }` for type-only imports; zero unused variables; no loose `any`.
-- **Pre-push build gate:** `npm run build` (`tsc -b && vite build`) must exit 0. If build fails, fix it before pushing.
+- **Pre-push build & lint gate:** `npm run build` (`tsc -b && vite build`) must exit 0, and custom code in `src/` (outside `src/components/ui/`) must have 0 ESLint errors. Fix errors before pushing.
 - **UI & interaction rules:**
   - No dead buttons or links. No `href="#"` placeholders (only real anchors to existing `id`s).
   - No internal design-audit commentary on the page (no "Audit Summary", "why this design is better", chat meta-discussion).

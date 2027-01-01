@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Clock, Loader2, Mail, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,14 +15,16 @@ export function PartnerSection({ interest, onSubmitted }: PartnerSectionProps) {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [bizType, setBizType] = useState("Retailer");
-  const [serviceInterest, setServiceInterest] = useState("");
+  const [serviceInterest, setServiceInterest] = useState(interest);
+  const [prevInterest, setPrevInterest] = useState(interest);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [refId, setRefId] = useState<string | null>(null);
 
-  useEffect(() => {
+  if (interest !== prevInterest) {
+    setPrevInterest(interest);
     if (interest) setServiceInterest(interest);
-  }, [interest]);
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
