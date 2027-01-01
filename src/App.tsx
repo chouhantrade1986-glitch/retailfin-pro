@@ -3,6 +3,7 @@ import { Toaster, toast } from "sonner";
 import { AuthDialog, type SessionUser } from "@/components/AuthDialog";
 import { PolicyDialog, ServiceDialog } from "@/components/InfoDialogs";
 import type { ServiceItem } from "@/data/content";
+import { DemoWalletProvider } from "@/hooks/useDemoWallet";
 import { Header } from "@/sections/Header";
 import { Hero } from "@/sections/Hero";
 import { Services } from "@/sections/Services";
@@ -24,7 +25,7 @@ function getInitialUser(): SessionUser | null {
   }
 }
 
-export default function App() {
+function AppContent() {
   const [user, setUser] = useState<SessionUser | null>(getInitialUser);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
@@ -103,5 +104,13 @@ export default function App() {
       <PolicyDialog policyKey={policyKey} onClose={() => setPolicyKey(null)} />
       <Toaster position="bottom-right" richColors closeButton />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <DemoWalletProvider>
+      <AppContent />
+    </DemoWalletProvider>
   );
 }

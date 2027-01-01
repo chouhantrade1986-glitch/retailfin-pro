@@ -36,7 +36,7 @@ Implemented features:
 - **Approved Roadmap (Owner Approved):**
   - **Phase 1 (Quick UX/Session Polish + Shared State):**
     - `[x] P1.1`: Save `city` in `AuthDialog` (`rfp_user`), fix `operator-name` A11y in `BillPayments`, add `setTimeout` unmount cleanup.
-    - `[ ] P1.2`: Shared demo wallet & transaction ledger state (`rfp_wallet`, `rfp_ledger`) connected across `Hero` and `BillPayments`.
+    - `[x] P1.2`: Shared demo wallet & transaction ledger state (`rfp_wallet`, `rfp_ledger`) connected across `Hero` and `BillPayments`.
   - **Phase 2 (Full Role-Based Dashboard App Shell):**
     - `[ ] P2.1`: `react-router` `/app/*` routes + Sidebar/Topbar App Shell (`src/layouts/`, `src/pages/`).
     - `[ ] P2.2`: Retailer views (DMT, AEPS, BBPS, Mobile/DTH Recharge, Move-to-Bank Payout, Filterable Passbook/Ledger).
@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | P1.2: Added shared demo wallet/ledger provider with `rfp_wallet` and `rfp_ledger`, connected Hero actions and BBPS debit with insufficient-balance handling. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P1.1: Persisted signup city in `SessionUser`/`rfp_user`, fixed operator label association, and added unmount cleanup for all requested `setTimeout` timers. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Gemini | Set Vite dev port to `5174` (`vite.config.ts`), documented `rfp_` `localStorage` prefix, `retailfin_pro_db` DB name, and strict Workspace Isolation Rule in `AGENTS.md` | Yes (`npm run build` + `check:rules`) |
 | 2027-01-02 | Gemini | Phase 0: Fixed 2 ESLint `set-state-in-effect` errors (`AuthDialog.tsx`, `PartnerSection.tsx`), added `src/` subfolder whitelist to `.githooks/check-rules.mjs`, added Micro-Commit & Forced Handoff rules to `AGENTS.md`, and added Task ID roadmap (`T0`–`T9`) to `PROJECT-STATUS.md` | Yes (`npm run build` + `check:rules` + custom lint) |

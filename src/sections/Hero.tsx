@@ -17,11 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { stats } from "@/data/content";
-
-type Activity = [string, string, string, string];
+import { useDemoWallet } from "@/hooks/useDemoWallet";
 
 export function Hero() {
-  const [balance, setBalance] = useState(48650);
+  const { balance, ledger, credit, debit } = useDemoWallet();
   const [earnings, setEarnings] = useState(1280);
   const [hideBalance, setHideBalance] = useState(false);
   const [view, setView] = useState<"overview" | "transfer" | "card" | "wallet">("overview");
@@ -30,11 +29,6 @@ export function Hero() {
   const [processing, setProcessing] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
-  const [activities, setActivities] = useState<Activity[]>([
-    ["TXN-1021", "Money Transfer", "₹ 2,500", "Success"],
-    ["BILL-304", "Electricity Bill", "₹ 1,200", "Paid"],
-    ["AEPS-551", "Cash Withdrawal", "₹ 4,000", "Success"],
-  ]);
   const timeoutRefs = useRef<Set<number>>(new Set());
 
   useEffect(() => {
@@ -70,12 +64,8 @@ export function Hero() {
     setProcessing(true);
     scheduleTimeout(() => {
       const commission = Math.max(3, Math.round(val * 0.004));
-      setBalance((b) => b - val);
+      debit(val, "Money Transfer", "TXN");
       setEarnings((e) => e + commission);
-      setActivities((prev) => [
-        [`TXN-${Math.floor(2000 + Math.random() * 7999)}`, "Money Transfer", `₹ ${fmt(val)}`, "Success"],
-        ...prev.slice(0, 3),
-      ]);
       setFeedback(`₹${fmt(val)} sent to ${beneficiary.split(" · ")[0]}. You earned ₹${commission} commission.`);
       setProcessing(false);
     }, 700);
@@ -90,22 +80,14 @@ export function Hero() {
     }
     setProcessing(true);
     scheduleTimeout(() => {
-      setBalance((b) => b + val);
-      setActivities((prev) => [
-        [`CARD-${Math.floor(100 + Math.random() * 899)}`, "Card Cash Deposit", `₹ ${fmt(val)}`, "Success"],
-        ...prev.slice(0, 3),
-      ]);
+      credit(val, "Card Cash Deposit", "CARD");
       setFeedback(`₹${fmt(val)} card collection settled to your wallet.`);
       setProcessing(false);
     }, 700);
   }
 
   function handleTopUp(value: number) {
-    setBalance((b) => b + value);
-    setActivities((prev) => [
-      [`TOP-${Math.floor(100 + Math.random() * 899)}`, "Wallet Top-up", `+ ₹ ${fmt(value)}`, "Credited"],
-      ...prev.slice(0, 3),
-    ]);
+    credit(value, "Wallet Top-up", "TOP");
     setFeedback(`₹${fmt(value)} added to your demo wallet.`);
   }
 
@@ -249,12 +231,14 @@ export function Hero() {
                 <span className="text-xs text-slate-500">Updates as you try actions</span>
               </div>
               <div className="space-y-2">
-                {activities.map(([id, name, amt, status]) => (
-                  <div key={id} className="grid grid-cols-12 items-center rounded-xl bg-slate-50 px-3 py-2.5 text-xs">
-                    <span className="col-span-3 font-semibold text-slate-700">{id}</span>
-                    <span className="col-span-4 text-slate-600">{name}</span>
-                    <span className="col-span-3 font-semibold text-slate-900">{amt}</span>
-                    <span className="col-span-2 text-right font-semibold text-emerald-600">{status}</span>
+                {ledger.slice(0, 4).map((entry) => (
+                  <div key={entry.id} className="grid grid-cols-12 items-center rounded-xl bg-slate-50 px-3 py-2.5 text-xs">
+                    <span className="col-span-3 font-semibold text-slate-700">{entry.id}</span>
+                    <span className="col-span-4 text-slate-600">{entry.name}</span>
+                    <span className="col-span-3 font-semibold text-slate-900">
+                      {entry.type === "credit" ? "+ " : "- "}₹ {fmt(entry.amount)}
+                    </span>
+                    <span className="col-span-2 text-right font-semibold text-emerald-600">{entry.status}</span>
                   </div>
                 ))}
               </div>

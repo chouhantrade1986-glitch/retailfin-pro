@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { billerCategories } from "@/data/content";
+import { useDemoWallet } from "@/hooks/useDemoWallet";
 
 type BillState = "idle" | "fetching" | "fetched" | "paying" | "paid";
 
@@ -26,6 +27,7 @@ const advantages = [
 ];
 
 export function BillPayments() {
+  const { balance, debit } = useDemoWallet();
   const [categoryId, setCategoryId] = useState("electricity");
   const [consumerNo, setConsumerNo] = useState("");
   const [mobileNo, setMobileNo] = useState("");
@@ -115,8 +117,18 @@ export function BillPayments() {
       setError("Please enter a valid bill amount.");
       return;
     }
+    if (val > balance) {
+      setError(`Insufficient wallet balance. Available balance: ₹${balance.toLocaleString("en-IN")}.`);
+      setStatus("idle");
+      return;
+    }
     setStatus("paying");
     scheduleTimeout(() => {
+      if (!debit(val, `${category.title} Bill Payment`, "BILL")) {
+        setError("Insufficient wallet balance. Please top up your wallet.");
+        setStatus("idle");
+        return;
+      }
       setReceiptId(`BBPS${Date.now().toString().slice(-10)}`);
       setStatus("paid");
     }, 1100);
@@ -211,7 +223,7 @@ export function BillPayments() {
                   </span>
                   <div>
                     <div className="font-display text-lg font-bold text-slate-900">Bill Payment Successful</div>
-                    <div className="text-xs font-medium text-emerald-700">Demo transaction completed — no money charged</div>
+                    <div className="text-xs font-medium text-emerald-700">Demo bill paid — shared wallet balance updated</div>
                   </div>
                 </div>
                 <dl className="mt-5 space-y-2.5 rounded-xl bg-slate-50 p-4 text-sm">
