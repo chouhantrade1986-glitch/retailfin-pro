@@ -11,7 +11,7 @@
 - **Protected separate project:** Electro Mart / `Electronic-Store` — never touch, reference for edits, or run interference on it.
 
 ## 2. Snapshot
-- **Last updated:** 2027-01-02 (Phase 0 complete: fixed ESLint errors, added `src/` folder whitelist, Micro-Commit & Forced Handoff rules, and Task ID roadmap)
+- **Last updated:** 2027-01-02 (Locked Vite dev port `5174`, `rfp_` storage prefix, `retailfin_pro_db` DB convention, and strict Workspace Isolation Rule)
 - **Branch:** `main`
 - **GitHub repo:** `https://github.com/chouhantrade1986-glitch/retailfin-pro` (Public)
 - **Build health:** Passing (`npm run build` passes via pre-push hook)
@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Gemini | Set Vite dev port to `5174` (`vite.config.ts`), documented `rfp_` `localStorage` prefix, `retailfin_pro_db` DB name, and strict Workspace Isolation Rule in `AGENTS.md` | Yes (`npm run build` + `check:rules`) |
 | 2027-01-02 | Gemini | Phase 0: Fixed 2 ESLint `set-state-in-effect` errors (`AuthDialog.tsx`, `PartnerSection.tsx`), added `src/` subfolder whitelist to `.githooks/check-rules.mjs`, added Micro-Commit & Forced Handoff rules to `AGENTS.md`, and added Task ID roadmap (`T0`–`T9`) to `PROJECT-STATUS.md` | Yes (`npm run build` + `check:rules` + custom lint) |
 | 2026-12-26 | Kimi | Added mechanical Git rule gates (`.githooks/` + `core.hooksPath`), strict top-level file whitelist, anti-report-sprawl & secret blocks, North-Star goal section in status file; clarified GitHub + computer only | Yes (pre-push build passed) |
 | 2026-12-26 | Kimi | Added multi-AI governance files (`AGENTS.md`, `CLAUDE.md`, `PROJECT-STATUS.md`, `NEW-AI-PROMPT.md`) | Yes (`275f5f8`) |

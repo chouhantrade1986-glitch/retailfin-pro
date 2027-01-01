@@ -18,8 +18,8 @@
 - **ONLY Master Folder (no other location may be edited):**
   `C:\Users\Lenovo E530\Documents\fintech-website`
 - **ONLY GitHub Remote:** `https://github.com/chouhantrade1986-glitch/retailfin-pro.git` (**Public**), branch `main`.
-- **Absolute isolation:**
-  - **NEVER touch Electro Mart / `Electronic-Store`** or any ElectroMart files, shortcuts, folders or processes.
+- **Absolute isolation (Workspace Isolation Rule):**
+  - All file reads, writes, builds, and scripts must stay strictly inside `C:\Users\Lenovo E530\Documents\fintech-website`. Never access, modify, copy from, or reference sibling folders (such as **Electro Mart / `Electronic-Store`**) or parent directories.
   - NEVER work in `C:\Users\Lenovo E530\Documents\fintech website` (old folder with space), workspace copies, or any temporary clone. Work only in the master folder above.
 - **One AI at a time:** Never run two AI coding sessions on this project concurrently. Owner switches AI by closing AI-1's session and starting AI-2.
 
@@ -79,7 +79,8 @@ Run these inside `C:\Users\Lenovo E530\Documents\fintech-website`:
   - No internal design-audit commentary on the page (no "Audit Summary", "why this design is better", chat meta-discussion).
   - Responsive at 375px mobile with no horizontal overflow; touch targets ≥44px.
   - Use Lucide icons, not emojis. Keep brand palette (blue-600, slate-950, off-white `background`) and `font-display` headings unless owner asks for a rebrand.
-  - Keep demo honesty: simulated payments/logins marked as demo; browser `localStorage` keys (`rfp_user`, `rfp_leads`) documented.
+  - Keep demo honesty: simulated payments/logins marked as demo; every browser `localStorage` key must use the `rfp_` prefix (e.g., `rfp_user`, `rfp_leads`, `rfp_wallet`, `rfp_ledger`) so storage never collides with other local apps.
+  - Backend isolation (Phase 4): keep `.env` strictly inside `C:\Users\Lenovo E530\Documents\fintech-website` (never committed) and use a dedicated database name such as `retailfin_pro_db`.
 
 ## 7. Security (Public Repository — Zero Tolerance, Mechanically Enforced)
 
@@ -91,7 +92,7 @@ Run these inside `C:\Users\Lenovo E530\Documents\fintech-website`:
 
 - Owner launches local site via `RetailFin-Website.bat` in master folder (runs `Start-Website.ps1`).
 - `Start-Website.ps1` selects a free port starting from `5188` and opens the browser only when HTML contains `RetailFin Pro`.
-- Direct `npm run dev` uses Vite config default port `3000`.
+- Direct `npm run dev` uses Vite config port `5174` (to avoid conflicts with other local projects).
 - Never touch or kill processes/ports of other projects (Kimi preview port 7100, Electro Mart, etc.).
 
 ## 9. Project Structure Map
