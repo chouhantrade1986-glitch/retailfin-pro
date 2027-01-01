@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Clock, Loader2, Mail, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,15 @@ export function PartnerSection({ interest, onSubmitted }: PartnerSectionProps) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [refId, setRefId] = useState<string | null>(null);
+  const submitTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (submitTimeoutRef.current !== null) {
+        window.clearTimeout(submitTimeoutRef.current);
+      }
+    };
+  }, []);
 
   if (interest !== prevInterest) {
     setPrevInterest(interest);
@@ -42,7 +51,7 @@ export function PartnerSection({ interest, onSubmitted }: PartnerSectionProps) {
       return;
     }
     setSubmitting(true);
-    window.setTimeout(() => {
+    submitTimeoutRef.current = window.setTimeout(() => {
       const id = `RFP-${Date.now().toString().slice(-6)}`;
       try {
         const prev = JSON.parse(localStorage.getItem("rfp_leads") || "[]");

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Loader2, ShieldCheck, Store } from "lucide-react";
 import {
   Dialog,
@@ -15,6 +15,7 @@ export interface SessionUser {
   name: string;
   mobile: string;
   role: string;
+  city?: string;
 }
 
 interface AuthDialogProps {
@@ -40,6 +41,15 @@ export function AuthDialog({
   const [submitting, setSubmitting] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
   const [prevInitialMode, setPrevInitialMode] = useState(initialMode);
+  const submitTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (submitTimeoutRef.current !== null) {
+        window.clearTimeout(submitTimeoutRef.current);
+      }
+    };
+  }, []);
 
   if (open !== prevOpen || initialMode !== prevInitialMode) {
     setPrevOpen(open);
@@ -68,9 +78,14 @@ export function AuthDialog({
       return;
     }
     setSubmitting(true);
-    window.setTimeout(() => {
+    submitTimeoutRef.current = window.setTimeout(() => {
       const displayName = mode === "signup" ? name.trim() : `Partner ${cleanMobile.slice(-4)}`;
-      onAuthenticated({ name: displayName, mobile: cleanMobile, role });
+      onAuthenticated({
+        name: displayName,
+        mobile: cleanMobile,
+        role,
+        ...(mode === "signup" ? { city: city.trim() } : {}),
+      });
       setSubmitting(false);
       setPassword("");
       onOpenChange(false);

@@ -32,22 +32,22 @@ Implemented features:
 - **None.** Clean, committed state at this checkpoint.
 
 ## 5. Approved Roadmap & Next Action
-- **Next Action:** Awaiting owner's go-ahead to start **Phase 1 (App Shell & Routing)** or pick Task `T1` below. Every AI must follow Task IDs in order and update status (`[ ]` -> `[~]` -> `[x]`).
-- **Approved Backlog (Task-by-Task Roadmap):**
-  - **Phase 1 — Full App Shell & Routing:**
-    - `[ ] T0`: Add `react-router` `/app/*` portal routes + Sidebar/Topbar App Shell layout (`src/layouts/`, `src/pages/`).
-  - **Phase 2 — Finkeda-Style Retailer Portal Pages (Demo/Interactive):**
-    - `[ ] T1`: AEPS & mATM workflow page (biometric/card simulation + receipt).
-    - `[ ] T2`: Mobile/DTH Recharge + Credit Card & Education Bill Pay page.
-    - `[ ] T3`: Wallet Load Request + Move-to-Bank (Payout) + Passbook/Ledger page.
-    - `[ ] T4`: Travel Booking + Insurance/Loans lead page + Support Ticket page.
-  - **Phase 3 — Distributor & Admin Full Panels:**
-    - `[ ] T5`: Distributor Panel (Onboard Retailer, Fund Transfer, Team Commission).
-    - `[ ] T6`: Admin Panel (KYC Approval, Wallet Request Approval, Commission Slabs).
-  - **Phase 4 — Backend, Live APIs & Publishing (Requires explicit owner approval):**
-    - `[ ] T7`: Real backend API for auth/OTP, KYC, leads and transactions (never store secrets in this public repo).
-    - `[ ] T8`: Brand name / logo / color customization per owner's business identity.
-    - `[ ] T9`: *(Deferred by owner)* GitHub Pages auto-live workflow — do not enable until owner explicitly says to go live.
+- **Next Action:** Complete P1.2 shared demo wallet and transaction ledger state (`rfp_wallet`, `rfp_ledger`) across `Hero` and `BillPayments`.
+- **Approved Roadmap (Owner Approved):**
+  - **Phase 1 (Quick UX/Session Polish + Shared State):**
+    - `[x] P1.1`: Save `city` in `AuthDialog` (`rfp_user`), fix `operator-name` A11y in `BillPayments`, add `setTimeout` unmount cleanup.
+    - `[ ] P1.2`: Shared demo wallet & transaction ledger state (`rfp_wallet`, `rfp_ledger`) connected across `Hero` and `BillPayments`.
+  - **Phase 2 (Full Role-Based Dashboard App Shell):**
+    - `[ ] P2.1`: `react-router` `/app/*` routes + Sidebar/Topbar App Shell (`src/layouts/`, `src/pages/`).
+    - `[ ] P2.2`: Retailer views (DMT, AEPS, BBPS, Mobile/DTH Recharge, Move-to-Bank Payout, Filterable Passbook/Ledger).
+    - `[ ] P2.3`: Distributor view (Retailer Onboarding, Wallet Fund Transfer, Commission) & Admin view (KYC Approval, Fund Requests, Dispute Tickets).
+  - **Phase 3 (Digital KYC & Extended Services UI):**
+    - `[ ] P3.1`: Digital KYC document upload flow with masked ID display (`rfp_kyc`).
+    - `[ ] P3.2`: Credit Card / Education BBPS categories, Travel & Insurance/Loan lead modules, and Support Ticket flow (`rfp_tickets`).
+  - **Phase 4 (Backend API, Database & Live Fintech Integration — Requires explicit owner approval):**
+    - `[ ] P4.1`: Backend server + `retailfin_pro_db` database (`.env` strictly local, never committed).
+    - `[ ] P4.2`: Real OTP/MPIN auth and licensed Fintech APIs (AEPS, DMT, BBPS, Recharge, Payout).
+    - `[ ] P4.3`: Brand name/logo/color customization & *(Deferred)* GitHub Pages live publishing.
 
 ## 6. Owner Ideas (Not Approved Yet — Do NOT Build Without Owner Approval)
 - *(Empty)* — AIs write future suggestions here in 1 line each instead of building them arbitrarily.
@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | P1.1: Persisted signup city in `SessionUser`/`rfp_user`, fixed operator label association, and added unmount cleanup for all requested `setTimeout` timers. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Gemini | Set Vite dev port to `5174` (`vite.config.ts`), documented `rfp_` `localStorage` prefix, `retailfin_pro_db` DB name, and strict Workspace Isolation Rule in `AGENTS.md` | Yes (`npm run build` + `check:rules`) |
 | 2027-01-02 | Gemini | Phase 0: Fixed 2 ESLint `set-state-in-effect` errors (`AuthDialog.tsx`, `PartnerSection.tsx`), added `src/` subfolder whitelist to `.githooks/check-rules.mjs`, added Micro-Commit & Forced Handoff rules to `AGENTS.md`, and added Task ID roadmap (`T0`–`T9`) to `PROJECT-STATUS.md` | Yes (`npm run build` + `check:rules` + custom lint) |
 | 2026-12-26 | Kimi | Added mechanical Git rule gates (`.githooks/` + `core.hooksPath`), strict top-level file whitelist, anti-report-sprawl & secret blocks, North-Star goal section in status file; clarified GitHub + computer only | Yes (pre-push build passed) |

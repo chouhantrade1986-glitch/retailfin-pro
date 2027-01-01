@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -35,6 +35,23 @@ export function Hero() {
     ["BILL-304", "Electricity Bill", "₹ 1,200", "Paid"],
     ["AEPS-551", "Cash Withdrawal", "₹ 4,000", "Success"],
   ]);
+  const timeoutRefs = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    const timeoutIds = timeoutRefs.current;
+    return () => {
+      timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
+      timeoutIds.clear();
+    };
+  }, []);
+
+  function scheduleTimeout(callback: () => void, delay: number) {
+    const timeoutId = window.setTimeout(() => {
+      timeoutRefs.current.delete(timeoutId);
+      callback();
+    }, delay);
+    timeoutRefs.current.add(timeoutId);
+  }
 
   const fmt = (n: number) =>
     n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
@@ -51,7 +68,7 @@ export function Hero() {
       return;
     }
     setProcessing(true);
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       const commission = Math.max(3, Math.round(val * 0.004));
       setBalance((b) => b - val);
       setEarnings((e) => e + commission);
@@ -72,7 +89,7 @@ export function Hero() {
       return;
     }
     setProcessing(true);
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       setBalance((b) => b + val);
       setActivities((prev) => [
         [`CARD-${Math.floor(100 + Math.random() * 899)}`, "Card Cash Deposit", `₹ ${fmt(val)}`, "Success"],

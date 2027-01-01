@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Download,
@@ -35,6 +35,23 @@ export function BillPayments() {
   const [receiptId, setReceiptId] = useState("");
   const [error, setError] = useState("");
   const consumerRef = useRef<HTMLInputElement>(null);
+  const timeoutRefs = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    const timeoutIds = timeoutRefs.current;
+    return () => {
+      timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
+      timeoutIds.clear();
+    };
+  }, []);
+
+  function scheduleTimeout(callback: () => void, delay: number) {
+    const timeoutId = window.setTimeout(() => {
+      timeoutRefs.current.delete(timeoutId);
+      callback();
+    }, delay);
+    timeoutRefs.current.add(timeoutId);
+  }
 
   const category = billerCategories.find((c) => c.id === categoryId) ?? billerCategories[0];
 
@@ -44,7 +61,7 @@ export function BillPayments() {
     setBillInfo(null);
     setError("");
     document.getElementById("bill-demo")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    window.setTimeout(() => consumerRef.current?.focus(), 350);
+    scheduleTimeout(() => consumerRef.current?.focus(), 350);
   }
 
   function resetForm(nextCategoryId?: string) {
@@ -71,7 +88,7 @@ export function BillPayments() {
       return;
     }
     setStatus("fetching");
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       const digitSum = cleanConsumer
         .split("")
         .reduce((acc, ch) => acc + (Number(ch) || ch.charCodeAt(0) % 10), 0);
@@ -99,7 +116,7 @@ export function BillPayments() {
       return;
     }
     setStatus("paying");
-    window.setTimeout(() => {
+    scheduleTimeout(() => {
       setReceiptId(`BBPS${Date.now().toString().slice(-10)}`);
       setStatus("paid");
     }, 1100);
@@ -252,7 +269,10 @@ export function BillPayments() {
                     <Label htmlFor="operator-name" className="mb-2 block text-sm font-semibold text-slate-700">
                       Operator
                     </Label>
-                    <div className="flex h-11 items-center rounded-xl border border-slate-200 bg-slate-100/80 px-3 text-sm font-medium text-slate-700">
+                    <div
+                      id="operator-name"
+                      className="flex h-11 items-center rounded-xl border border-slate-200 bg-slate-100/80 px-3 text-sm font-medium text-slate-700"
+                    >
                       {category.operator}
                     </div>
                   </div>
