@@ -1,4 +1,4 @@
-import { ArrowRight, LayoutDashboard, ShieldCheck, Store, Users } from "lucide-react";
+import { ArrowRight, Banknote, LayoutDashboard, ReceiptText, ShieldCheck, Smartphone, Store, Users } from "lucide-react";
 import { Link, useLocation } from "react-router";
 
 const rolePages = [
@@ -10,6 +10,29 @@ const rolePages = [
 export function AppDashboard() {
   const { pathname } = useLocation();
   const rolePage = rolePages.find((page) => page.path === pathname);
+
+  if (pathname === "/app/retailer") {
+    const retailerPages = [
+      { path: "/app/retailer/banking", title: "DMT / AEPS", description: "Money transfer, cash withdrawal and balance enquiry demos.", icon: Banknote },
+      { path: "/app/retailer/recharge", title: "Recharge", description: "Mobile and DTH recharge demos.", icon: Smartphone },
+      { path: "/app/retailer/ledger", title: "Payout / Passbook", description: "Move-to-Bank payout and filterable ledger.", icon: ReceiptText },
+    ];
+    return (
+      <section>
+        <h1 className="font-display text-3xl font-extrabold text-slate-950">Retailer workspace</h1>
+        <p className="mt-2 text-slate-600">Choose a working demo service.</p>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {retailerPages.map((page) => (
+            <Link key={page.path} to={page.path} className="rounded-2xl border border-slate-200 bg-white p-5 hover:border-blue-300">
+              <page.icon className="h-5 w-5 text-blue-600" />
+              <h2 className="font-display mt-4 text-lg font-bold">{page.title}</h2>
+              <p className="mt-2 text-sm text-slate-600">{page.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   if (rolePage) {
     const RoleIcon = rolePage.icon;

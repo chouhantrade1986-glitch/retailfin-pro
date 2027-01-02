@@ -1,8 +1,11 @@
 import { Link, NavLink, Outlet } from "react-router";
 import {
+  Banknote,
   LayoutDashboard,
   LogOut,
   Menu,
+  ReceiptText,
+  Smartphone,
   ShieldCheck,
   Store,
   Users,
@@ -13,7 +16,10 @@ import { Button } from "@/components/ui/button";
 
 const navItems = [
   { to: "/app", label: "Overview", icon: LayoutDashboard, end: true },
-  { to: "/app/retailer", label: "Retailer", icon: Store },
+  { to: "/app/retailer", label: "Retailer Overview", icon: Store, end: true },
+  { to: "/app/retailer/banking", label: "DMT / AEPS", icon: Banknote },
+  { to: "/app/retailer/recharge", label: "Recharge", icon: Smartphone },
+  { to: "/app/retailer/ledger", label: "Payout / Passbook", icon: ReceiptText },
   { to: "/app/distributor", label: "Distributor", icon: Users },
   { to: "/app/admin", label: "Admin", icon: ShieldCheck },
 ];

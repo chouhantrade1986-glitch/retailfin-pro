@@ -18,6 +18,9 @@ import { FaqSection } from "@/sections/FaqSection";
 import { Footer } from "@/sections/Footer";
 import { AppLayout } from "@/layouts/AppLayout";
 import { AppDashboard } from "@/pages/AppDashboard";
+import { RetailerBanking } from "@/pages/RetailerBanking";
+import { RetailerRecharge } from "@/pages/RetailerRecharge";
+import { RetailerLedger } from "@/pages/RetailerLedger";
 
 function getInitialUser(): SessionUser | null {
   try {
@@ -119,6 +122,9 @@ export default function App() {
           <Route path="/app" element={<AppLayout />}>
             <Route index element={<AppDashboard />} />
             <Route path="retailer" element={<AppDashboard />} />
+            <Route path="retailer/banking" element={<RetailerBanking />} />
+            <Route path="retailer/recharge" element={<RetailerRecharge />} />
+            <Route path="retailer/ledger" element={<RetailerLedger />} />
             <Route path="distributor" element={<AppDashboard />} />
             <Route path="admin" element={<AppDashboard />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
