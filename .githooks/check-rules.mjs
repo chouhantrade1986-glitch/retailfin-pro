@@ -10,7 +10,7 @@ const EXPECTED_ROOT = path.resolve("C:\\Users\\Lenovo E530\\Documents\\fintech-w
 const EXPECTED_REMOTE = "https://github.com/chouhantrade1986-glitch/retailfin-pro.git";
 
 const ALLOWED_ROOT = new Set([
-  ".git", ".githooks", ".gitattributes", ".gitignore",
+  ".git", ".githooks", ".gitattributes", ".gitignore", ".env.example",
   "agents.md", "claude.md", "readme.md", "project-status.md", "new-ai-prompt.md",
   "components.json", "eslint.config.js", "index.html",
   "node_modules", "package-lock.json", "package.json", "postcss.config.js",

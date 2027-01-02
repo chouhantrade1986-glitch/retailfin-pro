@@ -17,6 +17,15 @@ npm run build    # type-check and build production bundle to dist/
 npm run preview  # preview production build locally
 ```
 
+## Deployment Readiness
+- Keep real secrets in the deployment platform or an ignored local `.env`; never commit `.env`.
+- Copy `.env.example` to `.env` for local configuration. Default `VITE_API_MODE=local` keeps the UI on the demo/localStorage flow.
+- Set `VITE_API_MODE=api` and `VITE_API_BASE_URL` only when an authenticated Node/Express API is deployed.
+- The browser API contract is defined by `src/lib/apiClient.ts`. Production API endpoints must enforce authentication, authorization, idempotency and server-side MPIN verification.
+- Planned MySQL database: `retailfin_pro_db`. Do not store real Aadhaar/PAN values or secrets in browser storage or public logs.
+- Run `npm run check:rules`, `npm run build`, and smoke-test `/app`, `/app/retailer`, `/app/kyc`, `/app/admin`, `/app/extended`, and `/app/support` before deployment.
+- Production deploy the `dist/` directory behind HTTPS. Configure SPA fallback/rewrite to `index.html` for `/app/*` routes.
+
 ## Sections & Interactive Features
 - **Header** — sticky navigation, mobile slide-over menu, demo Login / Sign Up modal with validation and local session persistence.
 - **Hero + Live Dashboard Preview** — try demo DMT money transfers (updates wallet balance, commission earnings and activity feed), card cash collection, wallet top-up and balance hide/show toggle.
@@ -38,5 +47,6 @@ src/
 ```
 
 ## Notes
-- This is a frontend-only demo. Login, transactions and lead forms are simulated in the browser; connect a backend API for real KYC, payments and lead persistence.
+- The frontend demo uses `rfp_`-prefixed localStorage keys. Login, transactions and leads are simulated in the browser until the production API is enabled.
+- High-value demo actions use a 4-digit MPIN confirmation guard. This is UI-only demo protection; production MPIN must be verified server-side.
 - Fonts (`Plus Jakarta Sans` and `DM Sans`) are loaded from Google Fonts with system fallbacks.

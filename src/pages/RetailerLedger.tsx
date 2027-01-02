@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
 import { INDIAN_STATE_CODES } from "@/lib/gst";
+import { MpinDialog } from "@/components/MpinDialog";
 
 function getSellerStateCode() {
   try {
@@ -26,6 +27,7 @@ export function RetailerLedger() {
   const [status, setStatus] = useState("All");
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
+  const [mpinOpen, setMpinOpen] = useState(false);
   const [hsnSac, setHsnSac] = useState("998431");
   const [taxableValue, setTaxableValue] = useState("1000");
   const [destinationStateCode, setDestinationStateCode] = useState(getSellerStateCode);
@@ -61,6 +63,11 @@ export function RetailerLedger() {
       setError("Insufficient wallet balance.");
       return;
     }
+    setMpinOpen(true);
+  }
+
+  function executePayout() {
+    const value = Number(payoutAmount);
     const utr = `PAYOUT${Date.now().toString().slice(-9)}`;
     debit(value, `${mode} Bank Payout`, "PAYOUT");
     setReceipt(`Payout submitted — ₹${value.toLocaleString("en-IN")} via ${mode}. UTR ${utr}.`);
@@ -125,6 +132,7 @@ export function RetailerLedger() {
         {receipt && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{receipt}</p>}
         <Button type="submit" className="mt-5 h-11 rounded-xl bg-blue-600">Submit Payout</Button>
       </form>
+      <MpinDialog open={mpinOpen} title="Confirm bank payout" amount={Number(payoutAmount) || 0} onOpenChange={setMpinOpen} onConfirmed={executePayout} />
 
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="font-display text-xl font-bold">GST invoice preview</h2>

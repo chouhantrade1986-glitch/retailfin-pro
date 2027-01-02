@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
 import { GSTIN_PATTERN, gstStateCode } from "@/lib/gst";
+import { MpinDialog } from "@/components/MpinDialog";
 
 interface NetworkRetailer {
   id: string;
@@ -37,6 +38,7 @@ export function DistributorPanel() {
   const [fundAmount, setFundAmount] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [mpinOpen, setMpinOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -102,6 +104,11 @@ export function DistributorPanel() {
       setError("Insufficient distributor wallet balance.");
       return;
     }
+    setMpinOpen(true);
+  }
+
+  function executeFundTransfer() {
+    const amount = Number(fundAmount);
     if (debit(amount, `Wallet Fund Transfer to ${fundRetailer}`, "FUND")) {
       setFundAmount("");
       setMessage(`₹${amount.toLocaleString("en-IN")} fund transfer recorded to ${fundRetailer}.`);
@@ -165,6 +172,7 @@ export function DistributorPanel() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{message}</p>}
+      <MpinDialog open={mpinOpen} title="Confirm wallet fund transfer" amount={Number(fundAmount) || 0} onOpenChange={setMpinOpen} onConfirmed={executeFundTransfer} />
 
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="font-display text-xl font-bold">Retailer network</h2>

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
+import { MpinDialog } from "@/components/MpinDialog";
 
 export function RetailerBanking() {
   const { balance, debit, credit, addLedgerEntry } = useDemoWallet();
@@ -17,6 +18,7 @@ export function RetailerBanking() {
   const [scanComplete, setScanComplete] = useState(false);
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
+  const [mpinOpen, setMpinOpen] = useState(false);
 
   function submitDmt(event: FormEvent) {
     event.preventDefault();
@@ -34,6 +36,11 @@ export function RetailerBanking() {
       setError("Insufficient wallet balance.");
       return;
     }
+    setMpinOpen(true);
+  }
+
+  function executeDmt() {
+    const value = Number(amount);
     const utr = `UTR${Date.now().toString().slice(-10)}`;
     debit(value, "DMT Money Transfer", "DMT");
     const commission = Math.max(3, Math.round(value * 0.004));
@@ -124,6 +131,7 @@ export function RetailerBanking() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       {result && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{result}</p>}
+      <MpinDialog open={mpinOpen} title="Confirm DMT transfer" amount={Number(amount) || 0} onOpenChange={setMpinOpen} onConfirmed={executeDmt} />
     </div>
   );
 }
