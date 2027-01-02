@@ -24,6 +24,8 @@ import { RetailerLedger } from "@/pages/RetailerLedger";
 import { DistributorPanel } from "@/pages/DistributorPanel";
 import { AdminPanel } from "@/pages/AdminPanel";
 import { KycOnboarding } from "@/pages/KycOnboarding";
+import { ExtendedServices } from "@/pages/ExtendedServices";
+import { SupportTickets } from "@/pages/SupportTickets";
 
 function getInitialUser(): SessionUser | null {
   try {
@@ -129,6 +131,8 @@ export default function App() {
             <Route path="retailer/recharge" element={<RetailerRecharge />} />
             <Route path="retailer/ledger" element={<RetailerLedger />} />
             <Route path="kyc" element={<KycOnboarding />} />
+            <Route path="extended" element={<ExtendedServices />} />
+            <Route path="support" element={<SupportTickets />} />
             <Route path="distributor" element={<DistributorPanel />} />
             <Route path="admin" element={<AdminPanel />} />
             <Route path="*" element={<Navigate to="/app" replace />} />

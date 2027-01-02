@@ -2,7 +2,9 @@ import { Link, NavLink, Outlet } from "react-router";
 import {
   Banknote,
   FileCheck2,
+  Headphones,
   LayoutDashboard,
+  Layers3,
   LogOut,
   Menu,
   ReceiptText,
@@ -22,6 +24,8 @@ const navItems = [
   { to: "/app/retailer/recharge", label: "Recharge", icon: Smartphone },
   { to: "/app/retailer/ledger", label: "Payout / Passbook", icon: ReceiptText },
   { to: "/app/kyc", label: "Digital KYC", icon: FileCheck2 },
+  { to: "/app/extended", label: "Extended Services", icon: Layers3 },
+  { to: "/app/support", label: "Support Tickets", icon: Headphones },
   { to: "/app/distributor", label: "Distributor", icon: Users },
   { to: "/app/admin", label: "Admin", icon: ShieldCheck },
 ];

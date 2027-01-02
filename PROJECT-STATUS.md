@@ -32,7 +32,7 @@ Implemented features:
 - **None.** Clean, committed state at this checkpoint.
 
 ## 5. Approved Roadmap & Next Action
-- **Next Action:** Complete P3.2 Credit Card / Education BBPS categories, Travel & Insurance/Loan lead modules, and Support Ticket flow (`rfp_tickets`).
+- **Next Action:** Complete P4.1 Backend server + `retailfin_pro_db` database (requires explicit owner approval).
 - **Approved Roadmap (Owner Approved):**
   - **Phase 1 (Quick UX/Session Polish + Shared State):**
     - `[x] P1.1`: Save `city` in `AuthDialog` (`rfp_user`), fix `operator-name` A11y in `BillPayments`, add `setTimeout` unmount cleanup.
@@ -43,7 +43,7 @@ Implemented features:
     - `[x] P2.3`: Distributor view (Retailer Onboarding, Wallet Fund Transfer, Commission) & Admin view (KYC Approval, Fund Requests, Dispute Tickets).
   - **Phase 3 (Digital KYC & Extended Services UI):**
     - `[x] P3.1`: Digital KYC document upload flow with masked ID display (`rfp_kyc`).
-    - `[ ] P3.2`: Credit Card / Education BBPS categories, Travel & Insurance/Loan lead modules, and Support Ticket flow (`rfp_tickets`).
+    - `[x] P3.2`: Credit Card / Education BBPS categories, Travel & Insurance/Loan lead modules, and Support Ticket flow (`rfp_tickets`).
   - **Phase 4 (Backend API, Database & Live Fintech Integration — Requires explicit owner approval):**
     - `[ ] P4.1`: Backend server + `retailfin_pro_db` database (`.env` strictly local, never committed).
     - `[ ] P4.2`: Real OTP/MPIN auth and licensed Fintech APIs (AEPS, DMT, BBPS, Recharge, Payout).
@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | P3.2: Added Credit Card/Education BBPS and Travel/Insurance/Loan demo leads, plus `rfp_tickets` support ticket creation/status view synced with Admin dispute queue. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | Added mandatory GSTIN format validation, state-code supply detection, masked GST profiles, GST document metadata, Admin GST status and demo GST/TDS/TCS invoice breakdown. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P3.1: Added masked Aadhaar digital KYC upload demo and routed submissions into the Admin `rfp_kyc` queue. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P2.3: Added Distributor onboarding/fund/commission views and Admin masked-KYC, fund approval, and dispute resolution views using `rfp_`-prefixed demo storage. | Yes (`npm run check:rules` + ESLint + `npm run build`) |

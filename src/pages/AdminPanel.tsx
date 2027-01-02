@@ -66,6 +66,16 @@ export function AdminPanel() {
   const [resolution, setResolution] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "rfp_tickets") {
+        setTickets(loadStored("rfp_tickets", []));
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
+  useEffect(() => {
     try { localStorage.setItem("rfp_kyc", JSON.stringify(kyc)); } catch { /* optional */ }
   }, [kyc]);
 
