@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync } from "node:crypto";
+import { createHmac, randomBytes, scryptSync } from "node:crypto";
 import { spawn } from "node:child_process";
 
 const port = 3199;
@@ -26,7 +26,11 @@ server.stderr.on("data", (chunk) => { serverOutput += chunk.toString(); });
 async function main() {
   try {
   await waitForServer();
-  await assertRequest("/api/health", "health");
+  const health = await request("/api/health");
+  assert(health.response.status === 200, "health should return 200");
+  assert(health.body.ok === true, "health contract should contain ok=true");
+  assert(health.body.mode === "in-memory", "local smoke health should report in-memory mode");
+  assert(health.body.dbReady === false, "local smoke health should report dbReady=false");
 
   const login = await request("/api/auth/login", {
     method: "POST",
@@ -37,6 +41,7 @@ async function main() {
 
   const mpinCheck = await request("/api/auth/mpin", {
     method: "POST",
+    headers: { Authorization: `Bearer ${login.body.token}` },
     body: JSON.stringify({ mpin }),
   });
   assert(mpinCheck.body.ok === true, "Correct MPIN should verify");
@@ -105,6 +110,28 @@ async function main() {
   assert(duplicateFirst.response.status === 200 && duplicateReplay.response.status === 200, "Duplicate idempotency key should replay");
   assert(duplicateFirst.body.data.transaction.id === duplicateReplay.body.data.transaction.id, "Duplicate replay should not create a second transaction");
 
+  const logout = await request("/api/auth/logout", {
+    method: "POST",
+    body: JSON.stringify({ refreshToken: login.body.refreshToken }),
+  });
+  assert(logout.response.status === 200 && logout.body.ok === true, "Logout should revoke the demo refresh session");
+
+  const refreshAfterLogout = await request("/api/auth/refresh", {
+    method: "POST",
+    body: JSON.stringify({ refreshToken: login.body.refreshToken }),
+  });
+  assert(refreshAfterLogout.response.status === 401, "Refresh after logout should fail");
+
+  const expiredToken = signTestJwt(jwtSecret, {
+    sub: "demo-9876543210",
+    role: "Retailer",
+    exp: Math.floor(Date.now() / 1000) - 1,
+  });
+  const expired = await request("/api/wallet", {
+    headers: { Authorization: `Bearer ${expiredToken}` },
+  });
+  assert(expired.response.status === 401, "Expired access token should be rejected");
+
   console.log("API contract smoke PASS");
   } finally {
     server.kill("SIGTERM");
@@ -149,4 +176,11 @@ async function request(path, options = {}) {
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
+}
+
+function signTestJwt(secret, payload) {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${signature}`;
 }

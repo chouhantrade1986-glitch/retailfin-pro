@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
 import { Toaster, toast } from "sonner";
 import { AuthDialog, type SessionUser } from "@/components/AuthDialog";
@@ -17,6 +17,7 @@ import { PartnerSection } from "@/sections/PartnerSection";
 import { FaqSection } from "@/sections/FaqSection";
 import { Footer } from "@/sections/Footer";
 import { AppLayout } from "@/layouts/AppLayout";
+import { clearApiSession, isApiSessionExpired } from "@/lib/apiClient";
 
 const AppDashboard = lazy(() => import("@/pages/AppDashboard").then((module) => ({ default: module.AppDashboard })));
 const RetailerBanking = lazy(() => import("@/pages/RetailerBanking").then((module) => ({ default: module.RetailerBanking })));
@@ -174,6 +175,20 @@ function AppContent() {
 export default function App() {
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(getInitialUser);
   const sessionReady = true;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!isApiSessionExpired()) return;
+      clearApiSession();
+      setSessionUser(null);
+      try {
+        localStorage.removeItem("rfp_user");
+      } catch {
+        // Demo session storage is optional.
+      }
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   function switchToAdminDemo() {
     const adminUser: SessionUser = {

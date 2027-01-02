@@ -7,6 +7,64 @@ export interface ApiRequestOptions extends RequestInit {
   token?: string;
 }
 
+function readStoredSession() {
+  try {
+    return {
+      accessToken: localStorage.getItem("rfp_access_token"),
+      refreshToken: localStorage.getItem("rfp_refresh_token"),
+      expiresAt: Number(localStorage.getItem("rfp_session_expiry") || 0),
+    };
+  } catch {
+    return { accessToken: null, refreshToken: null, expiresAt: 0 };
+  }
+}
+
+export function storeApiSession(session: {
+  token: string;
+  refreshToken?: string;
+  expiresIn?: number;
+}) {
+  try {
+    localStorage.setItem("rfp_access_token", session.token);
+    localStorage.setItem("rfp_session_expiry", String(Date.now() + (session.expiresIn ?? 900) * 1000));
+    if (session.refreshToken) localStorage.setItem("rfp_refresh_token", session.refreshToken);
+  } catch {
+    // Local demo state remains available when storage is unavailable.
+  }
+}
+
+export function clearApiSession() {
+  try {
+    localStorage.removeItem("rfp_access_token");
+    localStorage.removeItem("rfp_refresh_token");
+    localStorage.removeItem("rfp_session_expiry");
+  } catch {
+    // Storage is optional.
+  }
+}
+
+export function isApiSessionExpired() {
+  const session = readStoredSession();
+  return Boolean(session.accessToken && session.expiresAt > 0 && session.expiresAt <= Date.now());
+}
+
+export async function refreshApiSession() {
+  const session = readStoredSession();
+  if (!session.refreshToken) throw new ApiError("Refresh session unavailable.", 401, "REFRESH_UNAVAILABLE");
+  const response = await fetch(`${baseUrl}${API_ENDPOINTS.authRefresh}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ refreshToken: session.refreshToken }),
+  });
+  const payload = await response.json() as { token?: string; refreshToken?: string; expiresIn?: number; error?: string };
+  if (!response.ok || !payload.token) {
+    clearApiSession();
+    throw new ApiError(payload.error || "Session refresh failed.", response.status, "REFRESH_FAILED");
+  }
+  storeApiSession(payload as { token: string; refreshToken?: string; expiresIn?: number });
+  return payload.token;
+}
+
 export interface ApiContractResponse<T> {
   data: T;
   source: ApiMode;
@@ -29,6 +87,9 @@ export class ApiError extends Error {
 export const API_ENDPOINTS = {
   authLogin: "/auth/login",
   authMpin: "/auth/mpin",
+  authRefresh: "/auth/refresh",
+  authLogout: "/auth/logout",
+  authSession: "/auth/session",
   wallet: "/wallet",
   ledger: "/ledger",
   dmt: "/transactions/dmt",
@@ -77,7 +138,10 @@ export const apiClient = {
     } = options;
     const headers = new Headers(fetchOptions.headers);
     headers.set("Accept", "application/json");
-    const accessToken = token ?? readStoredToken();
+    let accessToken = token ?? readStoredToken();
+    if (!token && isApiSessionExpired()) {
+      accessToken = await refreshApiSession();
+    }
     if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
     if (data !== undefined) headers.set("Content-Type", "application/json");
     if (idempotencyKey) headers.set("Idempotency-Key", idempotencyKey);
@@ -103,6 +167,7 @@ export const apiClient = {
       }
       if (!response.ok) {
         const details = payload as { error?: string; code?: string } | null;
+        if (response.status === 401) clearApiSession();
         throw new ApiError(
           details?.error || `API request failed (${response.status}).`,
           response.status,

@@ -39,3 +39,12 @@ export async function checkDatabaseConnection() {
   const [rows] = await pool.query("SELECT 1 AS ok");
   return rows[0]?.ok === 1;
 }
+
+export async function getDatabaseMode() {
+  if (!databaseEnabled) return { mode: "in-memory", dbReady: false };
+  try {
+    return { mode: "mysql", dbReady: await checkDatabaseConnection() };
+  } catch {
+    return { mode: "mysql", dbReady: false };
+  }
+}

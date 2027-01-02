@@ -3,7 +3,7 @@ import "dotenv/config";
 import express from "express";
 import { createHash, createHmac, timingSafeEqual, randomBytes, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
-import { databaseEnabled, pool, withDbTransaction } from "./db.js";
+import { databaseEnabled, getDatabaseMode, pool, withDbTransaction } from "./db.js";
 
 const scrypt = promisify(scryptCallback);
 const app = express();
@@ -23,6 +23,9 @@ const mockKyc = [];
 const mockTickets = [];
 const idempotencyResponses = new Map();
 const pendingIdempotency = new Map();
+const refreshTokens = new Map();
+const accessTokenTtlSeconds = 900;
+const refreshTokenTtlSeconds = 7 * 24 * 60 * 60;
 
 app.use((request, _response, next) => {
   request.auditContext = {
@@ -33,8 +36,15 @@ app.use((request, _response, next) => {
   next();
 });
 
-app.get("/api/health", (_request, response) => {
-  response.json({ ok: true, service: "RetailFin Pro API", database: "retailfin_pro_db" });
+app.get("/api/health", async (_request, response) => {
+  const db = await getDatabaseMode();
+  response.json({
+    ok: true,
+    service: "RetailFin Pro API",
+    database: "retailfin_pro_db",
+    mode: db.mode,
+    dbReady: db.dbReady,
+  });
 });
 
 app.post("/api/auth/login", async (request, response) => {
@@ -55,22 +65,76 @@ app.post("/api/auth/login", async (request, response) => {
       return response.status(503).json({ error: "Database unavailable" });
     }
   }
-  const token = signJwt({ sub: `demo-${mobile}`, role }, jwtSecret);
+  const token = signJwt({ sub: `demo-${mobile}`, role }, jwtSecret, accessTokenTtlSeconds);
+  const refreshToken = randomBytes(32).toString("hex");
+  refreshTokens.set(refreshToken, {
+    mobile,
+    role,
+    expiresAt: Date.now() + refreshTokenTtlSeconds * 1000,
+  });
   writeAuditLog("auth.login", "success", request.auditContext, { role });
-  return response.json({ ok: true, demo: true, token, role });
+  return response.json({
+    ok: true,
+    demo: true,
+    token,
+    refreshToken,
+    expiresIn: accessTokenTtlSeconds,
+    role,
+  });
 });
 
-app.post("/api/auth/mpin", (request, response) => {
+app.get("/api/auth/session", authenticate, (request, response) => {
+  response.json({
+    ok: true,
+    role: request.auth.role,
+    expiresAt: request.auth.exp,
+  });
+});
+
+app.post("/api/auth/mpin", authenticate, async (request, response) => {
   if (!demoMpinHash) {
     return response.status(503).json({ error: "DEMO_MPIN_HASH is not configured" });
   }
-  verifyMpin(String(request.body.mpin || ""), demoMpinHash).then((ok) => {
+  try {
+    const mobile = requestUserSubject(request);
+    let storedHash = demoMpinHash;
+    if (databaseEnabled) {
+      const [rows] = await pool.query("SELECT mpin_hash FROM users WHERE mobile = ?", [mobile]);
+      storedHash = rows[0]?.mpin_hash || "";
+    }
+    const ok = await verifyMpin(String(request.body.mpin || ""), storedHash);
     writeAuditLog("auth.mpin.verify", ok ? "success" : "denied", request.auditContext);
     response.json({ ok, demo: true });
-  }).catch(() => {
+  } catch {
     writeAuditLog("auth.mpin.verify", "error", request.auditContext);
     response.status(500).json({ error: "MPIN verification failed" });
+  }
+});
+
+app.post("/api/auth/refresh", (request, response) => {
+  const refreshToken = String(request.body.refreshToken || "");
+  const session = refreshTokens.get(refreshToken);
+  if (!session || session.expiresAt <= Date.now()) {
+    refreshTokens.delete(refreshToken);
+    return response.status(401).json({ error: "Refresh session expired" });
+  }
+  refreshTokens.delete(refreshToken);
+  const nextRefreshToken = randomBytes(32).toString("hex");
+  refreshTokens.set(nextRefreshToken, {
+    mobile: session.mobile,
+    role: session.role,
+    expiresAt: Date.now() + refreshTokenTtlSeconds * 1000,
   });
+  const token = signJwt({ sub: `demo-${session.mobile}`, role: session.role }, jwtSecret, accessTokenTtlSeconds);
+  writeAuditLog("auth.refresh", "success", request.auditContext, { role: session.role });
+  return response.json({ ok: true, token, refreshToken: nextRefreshToken, expiresIn: accessTokenTtlSeconds, role: session.role });
+});
+
+app.post("/api/auth/logout", (request, response) => {
+  const refreshToken = String(request.body.refreshToken || "");
+  refreshTokens.delete(refreshToken);
+  writeAuditLog("auth.logout", "success", request.auditContext);
+  return response.json({ ok: true });
 });
 
 app.get("/api/wallet", authenticate, async (_request, response) => {
@@ -87,8 +151,21 @@ app.get("/api/wallet", authenticate, async (_request, response) => {
   }
 });
 
-app.get("/api/ledger", authenticate, (_request, response) => {
-  response.json({ data: mockLedger, source: "api" });
+app.get("/api/ledger", authenticate, async (_request, response) => {
+  if (!databaseEnabled) {
+    response.json({ data: mockLedger, source: "api" });
+    return;
+  }
+  try {
+    const userId = await resolveUserId(requestUserSubject(_request));
+    const [rows] = await pool.query(
+      "SELECT external_id AS id, service AS name, amount_minor AS amount, type, status, created_at AS at FROM ledger WHERE user_id = ? ORDER BY created_at DESC LIMIT 50",
+      [userId],
+    );
+    response.json({ data: rows, source: "api" });
+  } catch {
+    response.status(503).json({ error: "Database unavailable" });
+  }
 });
 
 app.post("/api/transactions/dmt", authenticate, requireRoles("Retailer", "Distributor", "Admin"), (request, response) => {
@@ -367,9 +444,9 @@ function normalizeRole(role) {
   return ["Admin", "Distributor", "Retailer"].includes(value) ? value : null;
 }
 
-function signJwt(payload, secret) {
+function signJwt(payload, secret, ttlSeconds = accessTokenTtlSeconds) {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const body = Buffer.from(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
+  const body = Buffer.from(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + ttlSeconds })).toString("base64url");
   const signature = createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
   return `${header}.${body}.${signature}`;
 }
