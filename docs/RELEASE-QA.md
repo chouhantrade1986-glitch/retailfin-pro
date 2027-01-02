@@ -4,28 +4,37 @@
 
 1. Install/use MySQL 8 compatible server locally.
 2. Create or confirm `retailfin_pro_db`.
-3. From the project root, run:
+3. Without `mysql.exe`, set `MYSQL_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`, then run:
+   ```powershell
+   npm run db:init
+   ```
+   The Node initializer reads `server/schema.sql` and creates all tables through `mysql2`.
+4. CLI users may alternatively run:
    ```powershell
    mysql -u <db-user> -p < server/schema.sql
    ```
-4. Copy `server/.env.example` to `server/.env` and set only local values:
+5. Copy `server/.env.example` to `server/.env` and set only local values:
    - `DB_ENABLED=true`
    - `MYSQL_HOST=127.0.0.1`
    - `DB_PORT=3306`
    - `DB_NAME=retailfin_pro_db`
    - `DB_USER=<local-user>`
    - `DB_PASSWORD=<local-password>`
-   - `JWT_SECRET=<long-random-local-secret>`
-   - `DEMO_MPIN_HASH=<generated-scrypt-hash>`
-5. Start the API:
+   - `JWT_SECRET=<generate with: openssl rand -base64 48>`
+   - `DEMO_MPIN_HASH=<generate server-side scrypt salt:key; never commit it>`
+   - `CORS_ORIGIN=https://<approved-production-host>`
+6. Start the API:
    ```powershell
    npm run server
    ```
-6. Confirm `GET /api/health` reports `"mode":"mysql"` and `"dbReady":true`.
+7. Confirm `GET /api/health` reports `"mode":"mysql"` and `"dbReady":true`.
+8. Run `npm run test:api:db` for authenticated DB-mode smoke tests.
 
 ## DB-enabled live test checklist
 
 - [ ] Health reports `mysql` and `dbReady=true`.
+- [ ] `npm run db:init` succeeds using only `MYSQL_*`/`DB_*` environment values.
+- [ ] `npm run test:api:db` passes against `retailfin_pro_db`.
 - [ ] Login creates/updates user and wallet rows in `retailfin_pro_db`.
 - [ ] Wallet read matches the database balance.
 - [ ] DMT/payout/wallet transfer inserts exactly one ledger row per idempotency key.
@@ -53,6 +62,8 @@
 - [ ] JWT/RBAC are enforced on protected and admin routes.
 - [ ] MPIN is verified with a server-side hash, never plain text.
 - [ ] CORS origin allowlist is production-specific.
+- [ ] HTTPS/TLS terminates at a trusted reverse proxy/load balancer.
+- [ ] `JWT_SECRET` is long, random, environment-managed and rotated through a secure process.
 
 ## Pre-launch release QA
 

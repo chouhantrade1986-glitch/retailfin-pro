@@ -8,12 +8,16 @@ export const databaseEnabled =
   Boolean(host) &&
   Boolean(process.env.DB_NAME || "retailfin_pro_db");
 
-export const pool = mysql.createPool({
+export const databaseConfig = {
   host: host || "127.0.0.1",
   port: Number(process.env.DB_PORT || 3306),
   database: process.env.DB_NAME || "retailfin_pro_db",
   user: process.env.DB_USER || "root",
   password: process.env.DB_PASSWORD || "",
+};
+
+export const pool = mysql.createPool({
+  ...databaseConfig,
   waitForConnections: true,
   connectionLimit: Number(process.env.DB_POOL_LIMIT || 10),
   queueLimit: 0,

@@ -35,6 +35,7 @@ Implemented features:
 - **Next Action:** Production-Ready Frontend v1.0 is complete; future licensed APIs/backend deployment require explicit owner approval.
 - **Locked M1 Direction:** Move-to-Bank / Payout with commission slab first; 58mm thermal receipt (print CSS); in-memory fallback remains default, while local MySQL `retailfin_pro_db` is the primary live-test mode.
 - **Joint Roadmap:** Step A market-standard GST-free counter UX/receipt cleanup; Step B local MySQL verification; Step C auth/release prep; Step D licensed partner gate. See [docs/ROADMAP.md](./docs/ROADMAP.md).
+- **Step B/C Status:** Node `db:init` and opt-in `test:api:db` are available; local MySQL live verification remains environment-dependent. Step C auth/release hardening includes strong JWT secret, CORS/HTTPS and per-user MPIN hash requirements.
 - **Approved Roadmap (Owner Approved):**
   - **Phase 1 (Quick UX/Session Polish + Shared State):**
     - `[x] P1.1`: Save `city` in `AuthDialog` (`rfp_user`), fix `operator-name` A11y in `BillPayments`, add `setTimeout` unmount cleanup.
@@ -60,6 +61,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | Step C: Added Node/mysql2 schema initializer, opt-in DB API smoke mode, strong JWT/CORS/HTTPS release guidance and roadmap status updates. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | Market-standard counter polish: removed mandatory GST from payout receipt flow, made KYC GST optional, added shop/beneficiary/masked-account receipt fields and joint roadmap. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | M3: Added sandbox OTP/payout/RD provider contracts, release QA documentation and provider contract smoke coverage. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | M2: Added authoritative DB wallet/ledger reads, JWT expiry/refresh/logout, per-user MPIN verification and frontend session expiry synchronization. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |

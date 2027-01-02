@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 
 const port = 3199;
 const baseUrl = `http://localhost:${port}`;
+const dbMode = process.argv.includes("--db");
 const jwtSecret = `test-${randomBytes(24).toString("hex")}`;
 const mpin = "1234";
 const salt = randomBytes(16).toString("hex");
@@ -14,7 +15,12 @@ const server = spawn(process.execPath, ["server/src/index.js"], {
     PORT: String(port),
     JWT_SECRET: jwtSecret,
     DEMO_MPIN_HASH: mpinHash,
-    DB_ENABLED: "false",
+    DB_ENABLED: dbMode ? "true" : "false",
+    MYSQL_HOST: dbMode ? process.env.MYSQL_HOST || process.env.DB_HOST || "127.0.0.1" : "",
+    DB_HOST: dbMode ? process.env.DB_HOST || process.env.MYSQL_HOST || "127.0.0.1" : "",
+    DB_NAME: process.env.DB_NAME || "retailfin_pro_db",
+    DB_USER: process.env.DB_USER || "root",
+    DB_PASSWORD: process.env.DB_PASSWORD || "",
   },
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -29,8 +35,8 @@ async function main() {
   const health = await request("/api/health");
   assert(health.response.status === 200, "health should return 200");
   assert(health.body.ok === true, "health contract should contain ok=true");
-  assert(health.body.mode === "in-memory", "local smoke health should report in-memory mode");
-  assert(health.body.dbReady === false, "local smoke health should report dbReady=false");
+  assert(health.body.mode === (dbMode ? "mysql" : "in-memory"), `health should report ${dbMode ? "mysql" : "in-memory"} mode`);
+  assert(health.body.dbReady === dbMode, `health dbReady should be ${dbMode}`);
   assert(health.body.providers === "sandbox-mock", "local smoke health should report sandbox provider mode");
 
   const otpProvider = await request("/api/providers/otp/request", {
