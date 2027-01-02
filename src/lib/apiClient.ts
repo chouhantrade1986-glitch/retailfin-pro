@@ -9,6 +9,19 @@ export interface ApiContractResponse<T> {
   source: ApiMode;
 }
 
+export const API_ENDPOINTS = {
+  authLogin: "/auth/login",
+  authMpin: "/auth/mpin",
+  wallet: "/wallet",
+  ledger: "/ledger",
+  dmt: "/transactions/dmt",
+  payout: "/transactions/payout",
+  walletTransfer: "/transactions/wallet-transfer",
+  kyc: "/kyc",
+  gstProfiles: "/gst-profiles",
+  tickets: "/tickets",
+} as const;
+
 const mode: ApiMode = import.meta.env.VITE_API_MODE === "api" ? "api" : "local";
 const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ?? "";
 

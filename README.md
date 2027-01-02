@@ -26,6 +26,86 @@ npm run preview  # preview production build locally
 - Run `npm run check:rules`, `npm run build`, and smoke-test `/app`, `/app/retailer`, `/app/kyc`, `/app/admin`, `/app/extended`, and `/app/support` before deployment.
 - Production deploy the `dist/` directory behind HTTPS. Configure SPA fallback/rewrite to `index.html` for `/app/*` routes.
 
+## Backend Blueprint — `retailfin_pro_db`
+
+The frontend contract in `src/lib/apiClient.ts` is designed to map to an authenticated Node.js + Express API backed by MySQL. Production secrets, MPIN hashes and licensed-provider credentials belong only in server environment variables.
+
+### Core schema
+
+```sql
+CREATE DATABASE retailfin_pro_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE users (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  mobile VARCHAR(10) NOT NULL UNIQUE,
+  role ENUM('Retailer','Distributor','Admin') NOT NULL,
+  mpin_hash VARBINARY(72) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE wallet (
+  user_id BIGINT UNSIGNED PRIMARY KEY,
+  balance_minor BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  version BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE ledger (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  external_id VARCHAR(64) NOT NULL UNIQUE,
+  service VARCHAR(80) NOT NULL,
+  amount_minor BIGINT UNSIGNED NOT NULL,
+  type ENUM('credit','debit') NOT NULL,
+  status ENUM('Pending','Success','Failed') NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_ledger_user (user_id, created_at),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE kyc_gst_profiles (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  masked_aadhaar VARCHAR(32) NOT NULL,
+  gstin_masked VARCHAR(24) NOT NULL,
+  state_code CHAR(2) NOT NULL,
+  document_metadata JSON NOT NULL,
+  kyc_status ENUM('Pending Verification','Approved','Rejected') NOT NULL,
+  gst_status ENUM('Pending GST Verification','Verified','Rejected') NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE tickets (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  subject VARCHAR(160) NOT NULL,
+  description TEXT NOT NULL,
+  status ENUM('Open','Resolved') NOT NULL DEFAULT 'Open',
+  resolution_note TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  resolved_at TIMESTAMP NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+```
+
+### API endpoint blueprint
+
+- `POST /api/auth/login` — OTP/credential challenge; never log credentials.
+- `POST /api/auth/mpin` — verify 4-digit MPIN hash server-side.
+- `GET /api/wallet`, `GET /api/ledger` — authenticated wallet and ledger reads.
+- `POST /api/transactions/dmt`, `/payout`, `/wallet-transfer` — authenticated, idempotency-keyed, MPIN-confirmed, transactional debit/credit with ledger insert.
+- `POST /api/kyc`, `GET /api/kyc`, `PATCH /api/kyc/:id/status` — masked identity metadata only.
+- `GET|POST /api/gst-profiles`, `PATCH /api/gst-profiles/:id/status` — GST format/state verification workflow.
+- `GET|POST /api/tickets`, `PATCH /api/tickets/:id` — support/dispute status and resolution updates.
+
+Production controls: HTTPS/TLS, CORS allowlist, rate limits, request validation, audit logs without PII/secrets, idempotency keys, database transactions, optimistic wallet version checks, and server-side MPIN verification.
+
+### Route smoke matrix
+
+The release smoke check covers `/`, `/app/dashboard`, `/app/banking`, `/app/recharge`, `/app/ledger`, `/app/kyc`, `/app/extended`, `/app/support`, `/app/distributor`, `/app/admin`, plus existing `/app/retailer/*` routes.
+
 ## Sections & Interactive Features
 - **Header** — sticky navigation, mobile slide-over menu, demo Login / Sign Up modal with validation and local session persistence.
 - **Hero + Live Dashboard Preview** — try demo DMT money transfers (updates wallet balance, commission earnings and activity feed), card cash collection, wallet top-up and balance hide/show toggle.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Toaster, toast } from "sonner";
 import { AuthDialog, type SessionUser } from "@/components/AuthDialog";
@@ -17,15 +17,16 @@ import { PartnerSection } from "@/sections/PartnerSection";
 import { FaqSection } from "@/sections/FaqSection";
 import { Footer } from "@/sections/Footer";
 import { AppLayout } from "@/layouts/AppLayout";
-import { AppDashboard } from "@/pages/AppDashboard";
-import { RetailerBanking } from "@/pages/RetailerBanking";
-import { RetailerRecharge } from "@/pages/RetailerRecharge";
-import { RetailerLedger } from "@/pages/RetailerLedger";
-import { DistributorPanel } from "@/pages/DistributorPanel";
-import { AdminPanel } from "@/pages/AdminPanel";
-import { KycOnboarding } from "@/pages/KycOnboarding";
-import { ExtendedServices } from "@/pages/ExtendedServices";
-import { SupportTickets } from "@/pages/SupportTickets";
+
+const AppDashboard = lazy(() => import("@/pages/AppDashboard").then((module) => ({ default: module.AppDashboard })));
+const RetailerBanking = lazy(() => import("@/pages/RetailerBanking").then((module) => ({ default: module.RetailerBanking })));
+const RetailerRecharge = lazy(() => import("@/pages/RetailerRecharge").then((module) => ({ default: module.RetailerRecharge })));
+const RetailerLedger = lazy(() => import("@/pages/RetailerLedger").then((module) => ({ default: module.RetailerLedger })));
+const DistributorPanel = lazy(() => import("@/pages/DistributorPanel").then((module) => ({ default: module.DistributorPanel })));
+const AdminPanel = lazy(() => import("@/pages/AdminPanel").then((module) => ({ default: module.AdminPanel })));
+const KycOnboarding = lazy(() => import("@/pages/KycOnboarding").then((module) => ({ default: module.KycOnboarding })));
+const ExtendedServices = lazy(() => import("@/pages/ExtendedServices").then((module) => ({ default: module.ExtendedServices })));
+const SupportTickets = lazy(() => import("@/pages/SupportTickets").then((module) => ({ default: module.SupportTickets })));
 
 function getInitialUser(): SessionUser | null {
   try {
@@ -122,14 +123,19 @@ export default function App() {
   return (
     <DemoWalletProvider>
       <BrowserRouter>
-        <Routes>
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm font-semibold text-slate-600">Loading dashboard…</div>}>
+          <Routes>
           <Route path="/" element={<AppContent />} />
           <Route path="/app" element={<AppLayout />}>
             <Route index element={<AppDashboard />} />
+            <Route path="dashboard" element={<AppDashboard />} />
             <Route path="retailer" element={<AppDashboard />} />
             <Route path="retailer/banking" element={<RetailerBanking />} />
             <Route path="retailer/recharge" element={<RetailerRecharge />} />
             <Route path="retailer/ledger" element={<RetailerLedger />} />
+            <Route path="banking" element={<RetailerBanking />} />
+            <Route path="recharge" element={<RetailerRecharge />} />
+            <Route path="ledger" element={<RetailerLedger />} />
             <Route path="kyc" element={<KycOnboarding />} />
             <Route path="extended" element={<ExtendedServices />} />
             <Route path="support" element={<SupportTickets />} />
@@ -138,7 +144,8 @@ export default function App() {
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </DemoWalletProvider>
   );
