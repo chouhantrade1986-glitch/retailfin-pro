@@ -32,7 +32,7 @@ Implemented features:
 - **None.** Clean, committed state at this checkpoint.
 
 ## 5. Approved Roadmap & Next Action
-- **Next Action:** Complete P2.3 Distributor and Admin working views.
+- **Next Action:** Complete P3.1 Digital KYC document upload flow with masked ID display (`rfp_kyc`).
 - **Approved Roadmap (Owner Approved):**
   - **Phase 1 (Quick UX/Session Polish + Shared State):**
     - `[x] P1.1`: Save `city` in `AuthDialog` (`rfp_user`), fix `operator-name` A11y in `BillPayments`, add `setTimeout` unmount cleanup.
@@ -40,7 +40,7 @@ Implemented features:
   - **Phase 2 (Full Role-Based Dashboard App Shell):**
     - `[x] P2.1`: `react-router` `/app/*` routes + Sidebar/Topbar App Shell (`src/layouts/`, `src/pages/`).
     - `[x] P2.2`: Retailer views (DMT, AEPS, BBPS, Mobile/DTH Recharge, Move-to-Bank Payout, Filterable Passbook/Ledger).
-    - `[ ] P2.3`: Distributor view (Retailer Onboarding, Wallet Fund Transfer, Commission) & Admin view (KYC Approval, Fund Requests, Dispute Tickets).
+    - `[x] P2.3`: Distributor view (Retailer Onboarding, Wallet Fund Transfer, Commission) & Admin view (KYC Approval, Fund Requests, Dispute Tickets).
   - **Phase 3 (Digital KYC & Extended Services UI):**
     - `[ ] P3.1`: Digital KYC document upload flow with masked ID display (`rfp_kyc`).
     - `[ ] P3.2`: Credit Card / Education BBPS categories, Travel & Insurance/Loan lead modules, and Support Ticket flow (`rfp_tickets`).
@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | P2.3: Added Distributor onboarding/fund/commission views and Admin masked-KYC, fund approval, and dispute resolution views using `rfp_`-prefixed demo storage. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P2.2: Added working Retailer DMT/AEPS, Mobile/DTH Recharge, Move-to-Bank Payout and filterable CSV/print passbook pages connected to shared demo wallet. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P2.1: Added `react-router` `/app/*` routes, responsive Sidebar/Topbar App Shell, overview and role placeholder routes. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P1.2: Added shared demo wallet/ledger provider with `rfp_wallet` and `rfp_ledger`, connected Hero actions and BBPS debit with insufficient-balance handling. | Yes (`npm run check:rules` + ESLint + `npm run build`) |

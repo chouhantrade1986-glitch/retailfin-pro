@@ -21,6 +21,8 @@ import { AppDashboard } from "@/pages/AppDashboard";
 import { RetailerBanking } from "@/pages/RetailerBanking";
 import { RetailerRecharge } from "@/pages/RetailerRecharge";
 import { RetailerLedger } from "@/pages/RetailerLedger";
+import { DistributorPanel } from "@/pages/DistributorPanel";
+import { AdminPanel } from "@/pages/AdminPanel";
 
 function getInitialUser(): SessionUser | null {
   try {
@@ -125,8 +127,8 @@ export default function App() {
             <Route path="retailer/banking" element={<RetailerBanking />} />
             <Route path="retailer/recharge" element={<RetailerRecharge />} />
             <Route path="retailer/ledger" element={<RetailerLedger />} />
-            <Route path="distributor" element={<AppDashboard />} />
-            <Route path="admin" element={<AppDashboard />} />
+            <Route path="distributor" element={<DistributorPanel />} />
+            <Route path="admin" element={<AdminPanel />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
