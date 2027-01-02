@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { stats } from "@/data/content";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
+import { MpinDialog } from "@/components/MpinDialog";
 
 export function Hero() {
   const { balance, ledger, credit, debit } = useDemoWallet();
@@ -29,6 +30,7 @@ export function Hero() {
   const [processing, setProcessing] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
+  const [mpinOpen, setMpinOpen] = useState(false);
   const timeoutRefs = useRef<Set<number>>(new Set());
 
   useEffect(() => {
@@ -61,6 +63,11 @@ export function Hero() {
       setError("Amount exceeds available wallet balance.");
       return;
     }
+    setMpinOpen(true);
+  }
+
+  function executeTransfer() {
+    const val = Number(amount);
     setProcessing(true);
     scheduleTimeout(() => {
       const commission = Math.max(3, Math.round(val * 0.004));
@@ -343,6 +350,14 @@ export function Hero() {
               </div>
             </div>
           )}
+
+          <MpinDialog
+            open={mpinOpen}
+            title="Confirm demo money transfer"
+            amount={Number(amount) || 0}
+            onOpenChange={setMpinOpen}
+            onConfirmed={executeTransfer}
+          />
         </div>
       </div>
 

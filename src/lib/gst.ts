@@ -25,14 +25,17 @@ export const INDIAN_STATE_CODES = [
   ["22", "Chhattisgarh"],
   ["23", "Madhya Pradesh"],
   ["24", "Gujarat"],
+  ["25", "Daman and Diu"],
   ["26", "Dadra and Nagar Haveli and Daman and Diu"],
   ["27", "Maharashtra"],
   ["29", "Karnataka"],
   ["30", "Goa"],
+  ["31", "Lakshadweep"],
   ["32", "Kerala"],
   ["33", "Tamil Nadu"],
   ["36", "Telangana"],
   ["37", "Andhra Pradesh"],
+  ["38", "Ladakh"],
 ] as const;
 
 export function gstStateCode(gstin: string) {

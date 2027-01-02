@@ -70,6 +70,9 @@ export function AdminPanel() {
       if (event.key === "rfp_tickets") {
         setTickets(loadStored("rfp_tickets", []));
       }
+      if (event.key === "rfp_kyc") {
+        setKyc(loadStored("rfp_kyc", []));
+      }
     };
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
@@ -102,6 +105,13 @@ export function AdminPanel() {
           profile.gstin === selected.gstin
             ? { ...profile, status: status === "Approved" ? "Verified" : "Rejected" }
             : profile,
+        )));
+        const networkStored = localStorage.getItem("rfp_network");
+        const network = networkStored ? JSON.parse(networkStored) as Array<{ gstin?: string; gstinStatus?: string }> : [];
+        localStorage.setItem("rfp_network", JSON.stringify(network.map((retailer) =>
+          retailer.gstin === selected.gstin
+            ? { ...retailer, gstinStatus: status === "Approved" ? "Verified" : "Rejected" }
+            : retailer,
         )));
       } catch {
         // Storage is optional for the demo.

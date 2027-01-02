@@ -19,6 +19,7 @@ export function RetailerBanking() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [mpinOpen, setMpinOpen] = useState(false);
+  const [aepsMpinOpen, setAepsMpinOpen] = useState(false);
 
   function submitDmt(event: FormEvent) {
     event.preventDefault();
@@ -71,6 +72,11 @@ export function RetailerBanking() {
       setError("Enter a valid cash withdrawal amount.");
       return;
     }
+    setAepsMpinOpen(true);
+  }
+
+  function executeAepsWithdrawal() {
+    const value = Number(amount);
     const utr = `AEPS${Date.now().toString().slice(-10)}`;
     credit(value, "AEPS Cash Withdrawal", "AEPS");
     addLedgerEntry({ id: utr, name: "AEPS Cash Withdrawal", amount: value, status: "Success", type: "credit" });
@@ -132,6 +138,7 @@ export function RetailerBanking() {
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       {result && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{result}</p>}
       <MpinDialog open={mpinOpen} title="Confirm DMT transfer" amount={Number(amount) || 0} onOpenChange={setMpinOpen} onConfirmed={executeDmt} />
+      <MpinDialog open={aepsMpinOpen} title="Confirm AEPS withdrawal" amount={Number(amount) || 0} onOpenChange={setAepsMpinOpen} onConfirmed={executeAepsWithdrawal} />
     </div>
   );
 }

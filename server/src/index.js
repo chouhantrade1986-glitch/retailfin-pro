@@ -1,6 +1,7 @@
 import cors from "cors";
 import "dotenv/config";
 import express from "express";
+import { withDbTransaction } from "./db.js";
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
@@ -14,6 +15,8 @@ const mockWallet = { balance: 48650, currency: "INR" };
 const mockLedger = [];
 const mockKyc = [];
 const mockTickets = [];
+const idempotencyResponses = new Map();
+const pendingIdempotency = new Map();
 
 app.get("/api/health", (_request, response) => {
   response.json({ ok: true, service: "RetailFin Pro API", database: "retailfin_pro_db" });
@@ -38,15 +41,15 @@ app.get("/api/ledger", (_request, response) => {
 });
 
 app.post("/api/transactions/dmt", (request, response) => {
-  respondWithDebit(response, "DMT", request.body.amount);
+  runIdempotentDebit(request, response, "DMT", request.body.amount);
 });
 
 app.post("/api/transactions/payout", (request, response) => {
-  respondWithDebit(response, "Payout", request.body.amount);
+  runIdempotentDebit(request, response, "Payout", request.body.amount);
 });
 
 app.post("/api/transactions/wallet-transfer", (request, response) => {
-  respondWithDebit(response, "Wallet Transfer", request.body.amount);
+  runIdempotentDebit(request, response, "Wallet Transfer", request.body.amount);
 });
 
 app.get("/api/kyc", (_request, response) => response.json({ data: mockKyc, source: "api" }));
@@ -120,6 +123,73 @@ function respondWithDebit(response, service, rawAmount) {
   };
   mockLedger.unshift(entry);
   return response.json({ data: { wallet: mockWallet, transaction: entry }, source: "api" });
+}
+
+async function runIdempotentDebit(request, response, service, rawAmount) {
+  const idempotencyKey = request.header("Idempotency-Key");
+  if (!idempotencyKey) {
+    response.status(400).json({ error: "Idempotency-Key header is required" });
+    return;
+  }
+
+  const existing = idempotencyResponses.get(idempotencyKey);
+  if (existing) {
+    response.status(existing.status).json(existing.body);
+    return;
+  }
+
+  const pending = pendingIdempotency.get(idempotencyKey);
+  if (pending) {
+    try {
+      const replay = await pending;
+      response.status(replay.status).json(replay.body);
+    } catch (error) {
+      response.status(500).json({ error: error instanceof Error ? error.message : "Transaction failed" });
+    }
+    return;
+  }
+
+  const operation = (async () => {
+    const execute = () => {
+      const amount = Number(rawAmount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return { status: 400, body: { error: "Invalid amount" } };
+      }
+      if (amount > mockWallet.balance) {
+        return { status: 422, body: { error: "Insufficient wallet balance" } };
+      }
+      const entry = {
+        id: `${service}-${Date.now().toString().slice(-8)}`,
+        name: service,
+        amount,
+        type: "debit",
+        status: "Success",
+      };
+      mockWallet.balance -= amount;
+      mockLedger.unshift(entry);
+      return { status: 200, body: { data: { wallet: mockWallet, transaction: entry }, source: "api" } };
+    };
+
+    if (process.env.DB_ENABLED === "true") {
+      return withDbTransaction(async (connection) => {
+        const [rows] = await connection.query("SELECT 1 AS ok");
+        if (rows[0]?.ok !== 1) throw new Error("Database transaction guard unavailable");
+        return execute();
+      });
+    }
+    return execute();
+  })();
+
+  pendingIdempotency.set(idempotencyKey, operation);
+  try {
+    const replay = await operation;
+    idempotencyResponses.set(idempotencyKey, replay);
+    response.status(replay.status).json(replay.body);
+  } catch (error) {
+    response.status(500).json({ error: error instanceof Error ? error.message : "Transaction failed" });
+  } finally {
+    pendingIdempotency.delete(idempotencyKey);
+  }
 }
 
 function maskedGstin(gstin) {

@@ -33,13 +33,13 @@ export function RetailerLedger() {
   const [destinationStateCode, setDestinationStateCode] = useState(getSellerStateCode);
   const sellerStateCode = getSellerStateCode();
   const supplyType = sellerStateCode === destinationStateCode ? "Intra-State" : "Inter-State";
-  const taxable = Number(taxableValue) || 0;
+  const taxable = Math.round((Math.max(0, Number(taxableValue) || 0) + Number.EPSILON) * 100) / 100;
   const gstRate = 0.18;
   const igst = supplyType === "Inter-State" ? taxable * gstRate : 0;
   const cgst = supplyType === "Intra-State" ? taxable * gstRate / 2 : 0;
   const sgst = cgst;
-  const tds = taxable * 0.01;
-  const tcs = taxable * 0.005;
+  const tds = Math.round((taxable * 0.01 + Number.EPSILON) * 100) / 100;
+  const tcs = Math.round((taxable * 0.005 + Number.EPSILON) * 100) / 100;
 
   const filtered = useMemo(() => ledger.filter((entry) => {
     const matchesSearch = `${entry.id} ${entry.name}`.toLowerCase().includes(search.toLowerCase());
@@ -144,7 +144,15 @@ export function RetailerLedger() {
           </div>
           <div>
             <Label htmlFor="taxable-value" className="mb-2 block text-sm font-semibold">Taxable value (₹)</Label>
-            <Input id="taxable-value" type="number" min={0} value={taxableValue} onChange={(e) => setTaxableValue(e.target.value)} className="h-11 rounded-xl" />
+            <Input
+              id="taxable-value"
+              type="number"
+              min={0}
+              step="0.01"
+              value={taxableValue}
+              onChange={(e) => setTaxableValue(String(Math.max(0, Number(e.target.value) || 0)))}
+              className="h-11 rounded-xl"
+            />
           </div>
           <div>
             <Label htmlFor="destination-state" className="mb-2 block text-sm font-semibold">Destination state</Label>

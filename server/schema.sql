@@ -60,3 +60,14 @@ CREATE TABLE IF NOT EXISTS tickets (
   resolved_at TIMESTAMP NULL,
   CONSTRAINT fk_tickets_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  idempotency_key VARCHAR(128) PRIMARY KEY,
+  user_id BIGINT UNSIGNED NULL,
+  request_hash VARCHAR(64) NOT NULL,
+  response_status SMALLINT UNSIGNED NOT NULL,
+  response_body JSON NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_idempotency_expiry (expires_at)
+) ENGINE=InnoDB;

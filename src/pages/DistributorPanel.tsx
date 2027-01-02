@@ -48,6 +48,29 @@ export function DistributorPanel() {
     }
   }, [retailers]);
 
+  useEffect(() => {
+    function syncGstStatus(event: StorageEvent) {
+      if (event.key !== "rfp_gst_profile") return;
+      try {
+        const stored = localStorage.getItem("rfp_gst_profile");
+        const profiles = stored ? JSON.parse(stored) as Array<{ gstin?: string; status?: string }> : [];
+        setRetailers((current) => current.map((retailer) => {
+          const profile = profiles.find((item) => item.gstin === retailer.gstin);
+          if (!profile?.status) return retailer;
+          return {
+            ...retailer,
+            gstinStatus: profile.status as NetworkRetailer["gstinStatus"],
+          };
+        }));
+      } catch {
+        // Storage is optional for the demo.
+      }
+    }
+
+    window.addEventListener("storage", syncGstStatus);
+    return () => window.removeEventListener("storage", syncGstStatus);
+  }, []);
+
   function onboard(event: FormEvent) {
     event.preventDefault();
     setError("");

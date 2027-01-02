@@ -59,6 +59,22 @@ export function DemoWalletProvider({ children }: { children: ReactNode }) {
   const balanceRef = useRef(balance);
 
   useEffect(() => {
+    function syncStorage(event: StorageEvent) {
+      if (event.key === "rfp_wallet") {
+        const nextBalance = loadBalance();
+        balanceRef.current = nextBalance;
+        setBalance(nextBalance);
+      }
+      if (event.key === "rfp_ledger") {
+        setLedger(loadLedger());
+      }
+    }
+
+    window.addEventListener("storage", syncStorage);
+    return () => window.removeEventListener("storage", syncStorage);
+  }, []);
+
+  useEffect(() => {
     try {
       localStorage.setItem("rfp_wallet", JSON.stringify(balance));
     } catch {
