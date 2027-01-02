@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | Added Node.js/Express/MySQL starter backend in `server/`, matching API contract routes, `retailfin_pro_db` schema, environment template and health smoke verification. | Yes (`check:rules` + full ESLint + `npm run build` + `/api/health`) |
 | 2027-01-02 | Copilot | P4.2: Completed route aliases/smoke verification, API/database schema blueprint, lazy route loading and release polish for Production-Ready Frontend v1.0. | Yes (`check:rules` + full ESLint + route smoke + `npm run build`) |
 | 2027-01-02 | Copilot | P4.1: Added API client abstraction, placeholder env contract, deployment guide, and MPIN guards for DMT/payout/wallet transfer. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P3.2: Added Credit Card/Education BBPS and Travel/Insurance/Loan demo leads, plus `rfp_tickets` support ticket creation/status view synced with Admin dispute queue. | Yes (`npm run check:rules` + ESLint + `npm run build`) |

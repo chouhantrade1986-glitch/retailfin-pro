@@ -106,6 +106,20 @@ Production controls: HTTPS/TLS, CORS allowlist, rate limits, request validation,
 
 The release smoke check covers `/`, `/app/dashboard`, `/app/banking`, `/app/recharge`, `/app/ledger`, `/app/kyc`, `/app/extended`, `/app/support`, `/app/distributor`, `/app/admin`, plus existing `/app/retailer/*` routes.
 
+## Starter Backend
+
+The initial Express/MySQL backend skeleton is in `server/`:
+
+```bash
+npm run server        # start the starter API on http://localhost:3000
+npm run server:dev    # start with Node watch mode
+```
+
+- `server/schema.sql` creates `retailfin_pro_db` and the Users, Wallet, Ledger, KYC_GST_Profiles, and Tickets tables.
+- `server/src/index.js` provides `/api/health` plus starter mock routes matching `src/lib/apiClient.ts`.
+- Copy `server/.env.example` to `server/.env` for local configuration. The real database credentials must remain local and ignored.
+- The starter routes are intentionally mock/in-memory; production requires authenticated, transactional MySQL implementation, server-side MPIN verification and licensed provider integration.
+
 ## Sections & Interactive Features
 - **Header** — sticky navigation, mobile slide-over menu, demo Login / Sign Up modal with validation and local session persistence.
 - **Hero + Live Dashboard Preview** — try demo DMT money transfers (updates wallet balance, commission earnings and activity feed), card cash collection, wallet top-up and balance hide/show toggle.

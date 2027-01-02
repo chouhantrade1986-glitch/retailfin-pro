@@ -14,7 +14,7 @@ const ALLOWED_ROOT = new Set([
   "agents.md", "claude.md", "readme.md", "project-status.md", "new-ai-prompt.md",
   "components.json", "eslint.config.js", "index.html",
   "node_modules", "package-lock.json", "package.json", "postcss.config.js",
-  "src", "tailwind.config.js", "tsconfig.app.json", "tsconfig.json", "tsconfig.node.json",
+  "src", "server", "tailwind.config.js", "tsconfig.app.json", "tsconfig.json", "tsconfig.node.json",
   "vite.config.ts", "retailfin-website.bat", "start-website.ps1", "dist",
 ]);
 
