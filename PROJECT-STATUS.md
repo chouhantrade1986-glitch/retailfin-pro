@@ -61,6 +61,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | Fixed header My Account drawer, added DMT customer metadata and 58mm ledger/DMT receipt printing with masked account details. | Yes (`check:rules` + full ESLint + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | Step C: Added Node/mysql2 schema initializer, opt-in DB API smoke mode, strong JWT/CORS/HTTPS release guidance and roadmap status updates. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | Market-standard counter polish: removed mandatory GST from payout receipt flow, made KYC GST optional, added shop/beneficiary/masked-account receipt fields and joint roadmap. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | M3: Added sandbox OTP/payout/RD provider contracts, release QA documentation and provider contract smoke coverage. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |

@@ -17,6 +17,11 @@ export interface LedgerEntry {
   at: string;
   retryOf?: string;
   settlement?: "Settled" | "Pending" | "Failed";
+  beneficiaryName?: string;
+  bankAccountLast4?: string;
+  mobile?: string;
+  reference?: string;
+  utr?: string;
 }
 
 interface DemoWalletContextValue {
@@ -24,7 +29,13 @@ interface DemoWalletContextValue {
   ledger: LedgerEntry[];
   credit: (amount: number, name: string, idPrefix?: string) => boolean;
   debit: (amount: number, name: string, idPrefix?: string) => boolean;
-  debitWithStatus: (amount: number, name: string, idPrefix: string, status: "Success" | "Pending" | "Failed") => LedgerEntry | null;
+  debitWithStatus: (
+    amount: number,
+    name: string,
+    idPrefix: string,
+    status: "Success" | "Pending" | "Failed",
+    details?: Partial<Pick<LedgerEntry, "beneficiaryName" | "bankAccountLast4" | "mobile" | "reference" | "utr">>,
+  ) => LedgerEntry | null;
   reconcileEntry: (id: string, status: "Success" | "Pending" | "Failed") => void;
   addLedgerEntry: (entry: Omit<LedgerEntry, "at">) => void;
 }
@@ -99,7 +110,13 @@ export function DemoWalletProvider({ children }: { children: ReactNode }) {
     setLedger((current) => [nextEntry, ...current].slice(0, 50));
   }, []);
 
-  const debitWithStatus = useCallback((amount: number, name: string, idPrefix: string, status: "Success" | "Pending" | "Failed") => {
+  const debitWithStatus = useCallback((
+    amount: number,
+    name: string,
+    idPrefix: string,
+    status: "Success" | "Pending" | "Failed",
+    details?: Partial<Pick<LedgerEntry, "beneficiaryName" | "bankAccountLast4" | "mobile" | "reference" | "utr">>,
+  ) => {
     if (!Number.isFinite(amount) || amount <= 0 || balanceRef.current < amount) return null;
     const entry: LedgerEntry = {
       id: `${idPrefix}-${Math.floor(1000 + Math.random() * 8999)}`,
@@ -109,6 +126,7 @@ export function DemoWalletProvider({ children }: { children: ReactNode }) {
       settlement: status === "Success" ? "Settled" : status,
       type: "debit",
       at: new Date().toISOString(),
+      ...details,
     };
     balanceRef.current -= amount;
     setBalance(balanceRef.current);

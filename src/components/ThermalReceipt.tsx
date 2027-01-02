@@ -7,6 +7,9 @@ export interface ThermalReceiptData {
   agentName?: string;
   beneficiaryName?: string;
   bankAccountLast4: string;
+  mobile?: string;
+  reference?: string;
+  utr?: string;
   amount: number;
   commission: number;
   netDebit: number;
@@ -56,6 +59,9 @@ export function ThermalReceipt({ receipt }: ThermalReceiptProps) {
         <ReceiptRow label="Mode" value={receipt.mode} />
         {receipt.beneficiaryName && <ReceiptRow label="Beneficiary" value={receipt.beneficiaryName} />}
         <ReceiptRow label="Account" value={`****${receipt.bankAccountLast4}`} />
+        {receipt.mobile && <ReceiptRow label="Mobile" value={receipt.mobile} />}
+        {receipt.reference && <ReceiptRow label="Reference" value={receipt.reference} />}
+        {receipt.utr && <ReceiptRow label="UTR/RRN" value={receipt.utr} />}
         <ReceiptRow label="Amount" value={`₹${receipt.amount.toLocaleString("en-IN")}`} />
         <ReceiptRow label="Commission" value={`₹${receipt.commission.toLocaleString("en-IN")}`} />
         <ReceiptRow label="Net debit" value={`₹${receipt.netDebit.toLocaleString("en-IN")}`} />

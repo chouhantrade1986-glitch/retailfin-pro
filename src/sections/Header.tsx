@@ -28,6 +28,7 @@ const navItems = [
 
 export function Header({ user, onOpenAuth, onLogout }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
@@ -59,11 +60,16 @@ export function Header({ user, onOpenAuth, onLogout }: HeaderProps) {
         <div className="hidden items-center gap-3 lg:flex">
           {user ? (
             <>
-              <span className="flex items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">
+              <button
+                type="button"
+                onClick={() => setAccountOpen(true)}
+                className="flex cursor-pointer items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-100"
+                aria-label="Open My Account"
+              >
                 <UserCircle2 className="h-4 w-4" />
                 {user.name}
                 <span className="text-xs font-normal text-blue-600">· {user.role}</span>
-              </span>
+              </button>
               <Button
                 variant="outline"
                 onClick={onLogout}
@@ -123,9 +129,16 @@ export function Header({ user, onOpenAuth, onLogout }: HeaderProps) {
               <div className="mt-6 space-y-3 border-t border-slate-200 pt-6">
                 {user ? (
                   <>
-                    <div className="rounded-xl bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        setAccountOpen(true);
+                      }}
+                      className="w-full rounded-xl bg-blue-50 px-4 py-3 text-left text-sm font-semibold text-blue-800"
+                    >
                       {user.name} ({user.role})
-                    </div>
+                    </button>
                     <Button
                       variant="outline"
                       onClick={() => {
@@ -165,6 +178,39 @@ export function Header({ user, onOpenAuth, onLogout }: HeaderProps) {
           </Sheet>
         </div>
       </div>
+      <Sheet open={accountOpen} onOpenChange={setAccountOpen}>
+        <SheetContent side="right" className="w-[340px] p-6">
+          <SheetHeader>
+            <SheetTitle className="font-display text-left text-xl">My Account</SheetTitle>
+            <SheetDescription className="text-left">Your RetailFin Pro demo partner profile.</SheetDescription>
+          </SheetHeader>
+          {user && (
+            <div className="mt-6 space-y-4">
+              <div className="rounded-2xl bg-blue-50 p-4">
+                <div className="text-xs font-semibold uppercase tracking-wider text-blue-600">Shop</div>
+                <div className="font-display mt-1 text-xl font-bold text-slate-950">Chouhan Trade</div>
+              </div>
+              <dl className="space-y-3 rounded-2xl border border-slate-200 p-4 text-sm">
+                <div className="flex justify-between gap-3"><dt className="text-slate-500">Partner</dt><dd className="font-semibold">{user.name}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-slate-500">Partner ID</dt><dd className="font-semibold">Partner {user.mobile.slice(-4)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-slate-500">Role</dt><dd className="font-semibold">{user.role}</dd></div>
+                {user.city && <div className="flex justify-between gap-3"><dt className="text-slate-500">City</dt><dd className="font-semibold">{user.city}</dd></div>}
+              </dl>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setAccountOpen(false);
+                  onLogout();
+                }}
+                className="h-11 w-full rounded-xl"
+              >
+                <LogOut className="mr-2 h-4 w-4" /> Logout
+              </Button>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
     </header>
   );
 }

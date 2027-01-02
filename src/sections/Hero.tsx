@@ -19,9 +19,10 @@ import { Label } from "@/components/ui/label";
 import { stats } from "@/data/content";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
 import { MpinDialog } from "@/components/MpinDialog";
+import { ThermalReceipt, type ThermalReceiptData } from "@/components/ThermalReceipt";
 
 export function Hero() {
-  const { balance, ledger, credit, debit } = useDemoWallet();
+  const { balance, ledger, credit, debitWithStatus } = useDemoWallet();
   const [earnings, setEarnings] = useState(1280);
   const [hideBalance, setHideBalance] = useState(false);
   const [view, setView] = useState<"overview" | "transfer" | "card" | "wallet">("overview");
@@ -31,6 +32,9 @@ export function Hero() {
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [mpinOpen, setMpinOpen] = useState(false);
+  const [beneficiaryMobile, setBeneficiaryMobile] = useState("");
+  const [reference, setReference] = useState("");
+  const [thermalReceipt, setThermalReceipt] = useState<ThermalReceiptData | null>(null);
   const timeoutRefs = useRef<Set<number>>(new Set());
 
   useEffect(() => {
@@ -68,12 +72,37 @@ export function Hero() {
 
   function executeTransfer() {
     const val = Number(amount);
+    const [beneficiaryName, accountText] = beneficiary.split(" · ");
+    const utr = `UTR${Date.now().toString().slice(-10)}`;
     setProcessing(true);
     scheduleTimeout(() => {
       const commission = Math.max(3, Math.round(val * 0.004));
-      debit(val, "Money Transfer", "TXN");
+      const transaction = debitWithStatus(val, "Money Transfer", "TXN", "Success", {
+        beneficiaryName,
+        bankAccountLast4: accountText?.match(/\*+(\d{4})/)?.[1] ?? "----",
+        mobile: beneficiaryMobile,
+        reference,
+        utr,
+      });
       setEarnings((e) => e + commission);
-      setFeedback(`₹${fmt(val)} sent to ${beneficiary.split(" · ")[0]}. You earned ₹${commission} commission.`);
+      setFeedback(`₹${fmt(val)} sent to ${beneficiaryName}. You earned ₹${commission} commission.`);
+      if (transaction) {
+        setThermalReceipt({
+          transactionId: utr,
+          mode: "DMT",
+          agentName: "Chouhan Trade",
+          beneficiaryName,
+          bankAccountLast4: accountText?.match(/\*+(\d{4})/)?.[1] ?? "----",
+          mobile: beneficiaryMobile,
+          reference,
+          utr,
+          amount: val,
+          commission,
+          netDebit: val,
+          status: "Success",
+          createdAt: new Date().toLocaleString("en-IN"),
+        });
+      }
       setProcessing(false);
     }, 700);
   }
@@ -286,6 +315,18 @@ export function Hero() {
                   </select>
                 </div>
               )}
+              {view === "transfer" && (
+                <div className="mb-3 grid grid-cols-2 gap-2">
+                  <div>
+                    <Label htmlFor="dmt-mobile" className="mb-1 block text-xs font-medium text-slate-600">Customer mobile (optional)</Label>
+                    <Input id="dmt-mobile" inputMode="numeric" maxLength={10} value={beneficiaryMobile} onChange={(e) => setBeneficiaryMobile(e.target.value.replace(/\D/g, ""))} className="h-10 rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <Label htmlFor="dmt-reference" className="mb-1 block text-xs font-medium text-slate-600">Reference (optional)</Label>
+                    <Input id="dmt-reference" value={reference} onChange={(e) => setReference(e.target.value)} className="h-10 rounded-lg text-sm" />
+                  </div>
+                </div>
+              )}
               <div>
                 <Label htmlFor="demo-amount" className="mb-1 block text-xs font-medium text-slate-600">
                   Amount (₹)
@@ -358,6 +399,9 @@ export function Hero() {
             onOpenChange={setMpinOpen}
             onConfirmed={executeTransfer}
           />
+          {thermalReceipt && (
+            <ThermalReceipt receipt={thermalReceipt} />
+          )}
         </div>
       </div>
 

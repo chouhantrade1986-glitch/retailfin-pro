@@ -90,7 +90,11 @@ export function RetailerLedger() {
       setError("Duplicate payout blocked. Open the existing entry or retry only after settlement changes.");
       return;
     }
-    const payout = debitWithStatus(netDebit, `${mode} Bank Payout`, "PAYOUT", "Pending");
+    const payout = debitWithStatus(netDebit, `${mode} Bank Payout`, "PAYOUT", "Pending", {
+      beneficiaryName: "Bank Settlement",
+      bankAccountLast4: account.replace(/\D/g, "").slice(-4),
+      utr,
+    });
     if (!payout) {
       setError("Insufficient wallet balance for payout plus commission.");
       return;
@@ -102,6 +106,7 @@ export function RetailerLedger() {
       agentName: "Chouhan Trade",
       beneficiaryName: "Bank Settlement",
       bankAccountLast4: account.replace(/\D/g, "").slice(-4),
+      utr: payout.utr,
       amount: value,
       commission,
       netDebit,
@@ -118,6 +123,9 @@ export function RetailerLedger() {
       agentName: "Chouhan Trade",
       beneficiaryName: entry.name,
       bankAccountLast4: "----",
+      mobile: entry.mobile,
+      reference: entry.reference,
+      utr: entry.utr || entry.id,
       amount: entry.amount,
       commission: 0,
       netDebit: entry.amount,
