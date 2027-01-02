@@ -5,13 +5,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
 
-type ReviewStatus = "Pending" | "Approved" | "Rejected";
+type ReviewStatus = "Pending Verification" | "Pending" | "Approved" | "Rejected";
 
 interface KycRequest {
   id: string;
   name: string;
   maskedId: string;
   status: ReviewStatus;
+  documents?: {
+    pan?: { name: string; size: number; type: string; lastModified: number };
+    shop?: { name: string; size: number; type: string; lastModified: number };
+    bank?: { name: string; size: number; type: string; lastModified: number };
+  };
 }
 
 interface FundRequest {
@@ -99,7 +104,7 @@ export function AdminPanel() {
           {kyc.map((item) => (
             <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
               <div><div className="font-semibold">{item.name}</div><div className="text-xs text-slate-500">{item.maskedId} · {item.status}</div></div>
-              {item.status === "Pending" && <div className="flex gap-2">
+              {(item.status === "Pending" || item.status === "Pending Verification") && <div className="flex gap-2">
                 <Button type="button" size="sm" onClick={() => updateKyc(item.id, "Approved")} className="bg-emerald-600"><Check className="mr-1 h-4 w-4" /> Approve</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => updateKyc(item.id, "Rejected")}><X className="mr-1 h-4 w-4" /> Reject</Button>
               </div>}
