@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Toaster, toast } from "sonner";
 import { AuthDialog, type SessionUser } from "@/components/AuthDialog";
 import { PolicyDialog, ServiceDialog } from "@/components/InfoDialogs";
@@ -15,6 +16,8 @@ import { Onboarding } from "@/sections/Onboarding";
 import { PartnerSection } from "@/sections/PartnerSection";
 import { FaqSection } from "@/sections/FaqSection";
 import { Footer } from "@/sections/Footer";
+import { AppLayout } from "@/layouts/AppLayout";
+import { AppDashboard } from "@/pages/AppDashboard";
 
 function getInitialUser(): SessionUser | null {
   try {
@@ -110,7 +113,19 @@ function AppContent() {
 export default function App() {
   return (
     <DemoWalletProvider>
-      <AppContent />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<AppContent />} />
+          <Route path="/app" element={<AppLayout />}>
+            <Route index element={<AppDashboard />} />
+            <Route path="retailer" element={<AppDashboard />} />
+            <Route path="distributor" element={<AppDashboard />} />
+            <Route path="admin" element={<AppDashboard />} />
+            <Route path="*" element={<Navigate to="/app" replace />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
     </DemoWalletProvider>
   );
 }
