@@ -16,7 +16,11 @@ interface KycRequest {
     pan?: { name: string; size: number; type: string; lastModified: number };
     shop?: { name: string; size: number; type: string; lastModified: number };
     bank?: { name: string; size: number; type: string; lastModified: number };
+    gst?: { name: string; size: number; type: string; lastModified: number };
   };
+  gstin?: string;
+  gstStateCode?: string;
+  gstinStatus?: "Pending GST Verification" | "Verified" | "Rejected";
 }
 
 interface FundRequest {
@@ -74,7 +78,25 @@ export function AdminPanel() {
   }, [tickets]);
 
   function updateKyc(id: string, status: "Approved" | "Rejected") {
-    setKyc((current) => current.map((item) => item.id === id ? { ...item, status } : item));
+    const selected = kyc.find((item) => item.id === id);
+    setKyc((current) => current.map((item) => item.id === id ? {
+      ...item,
+      status,
+      gstinStatus: status === "Approved" ? "Verified" : "Rejected",
+    } : item));
+    if (selected?.gstin) {
+      try {
+        const stored = localStorage.getItem("rfp_gst_profile");
+        const profiles = stored ? JSON.parse(stored) as Array<{ gstin?: string; status?: string }> : [];
+        localStorage.setItem("rfp_gst_profile", JSON.stringify(profiles.map((profile) =>
+          profile.gstin === selected.gstin
+            ? { ...profile, status: status === "Approved" ? "Verified" : "Rejected" }
+            : profile,
+        )));
+      } catch {
+        // Storage is optional for the demo.
+      }
+    }
   }
 
   function approveFund(id: string) {
@@ -103,7 +125,12 @@ export function AdminPanel() {
         <div className="mt-5 space-y-3">
           {kyc.map((item) => (
             <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
-              <div><div className="font-semibold">{item.name}</div><div className="text-xs text-slate-500">{item.maskedId} · {item.status}</div></div>
+              <div>
+                <div className="font-semibold">{item.name}</div>
+                <div className="text-xs text-slate-500">{item.maskedId} · {item.status}</div>
+                {item.gstin && <div className="mt-1 text-xs text-slate-500">GSTIN {item.gstin.slice(0, 2)}••••••••• · State {item.gstStateCode} · {item.gstinStatus}</div>}
+                {item.documents?.gst && <div className="mt-1 text-xs text-slate-500">GST certificate: {item.documents.gst.name}</div>}
+              </div>
               {(item.status === "Pending" || item.status === "Pending Verification") && <div className="flex gap-2">
                 <Button type="button" size="sm" onClick={() => updateKyc(item.id, "Approved")} className="bg-emerald-600"><Check className="mr-1 h-4 w-4" /> Approve</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => updateKyc(item.id, "Rejected")}><X className="mr-1 h-4 w-4" /> Reject</Button>

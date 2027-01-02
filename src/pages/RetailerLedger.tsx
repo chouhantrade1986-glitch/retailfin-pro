@@ -4,6 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
+import { INDIAN_STATE_CODES } from "@/lib/gst";
+
+function getSellerStateCode() {
+  try {
+    const stored = localStorage.getItem("rfp_gst_profile");
+    const profiles = stored ? JSON.parse(stored) as Array<{ stateCode?: string }> : [];
+    return profiles[0]?.stateCode ?? "27";
+  } catch {
+    return "27";
+  }
+}
 
 export function RetailerLedger() {
   const { balance, ledger, debit } = useDemoWallet();
@@ -15,6 +26,18 @@ export function RetailerLedger() {
   const [status, setStatus] = useState("All");
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
+  const [hsnSac, setHsnSac] = useState("998431");
+  const [taxableValue, setTaxableValue] = useState("1000");
+  const [destinationStateCode, setDestinationStateCode] = useState(getSellerStateCode);
+  const sellerStateCode = getSellerStateCode();
+  const supplyType = sellerStateCode === destinationStateCode ? "Intra-State" : "Inter-State";
+  const taxable = Number(taxableValue) || 0;
+  const gstRate = 0.18;
+  const igst = supplyType === "Inter-State" ? taxable * gstRate : 0;
+  const cgst = supplyType === "Intra-State" ? taxable * gstRate / 2 : 0;
+  const sgst = cgst;
+  const tds = taxable * 0.01;
+  const tcs = taxable * 0.005;
 
   const filtered = useMemo(() => ledger.filter((entry) => {
     const matchesSearch = `${entry.id} ${entry.name}`.toLowerCase().includes(search.toLowerCase());
@@ -104,6 +127,34 @@ export function RetailerLedger() {
       </form>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="font-display text-xl font-bold">GST invoice preview</h2>
+        <p className="mt-1 text-sm text-slate-500">Demo tax breakdown only — not a statutory invoice.</p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          <div>
+            <Label htmlFor="hsn-sac" className="mb-2 block text-sm font-semibold">HSN / SAC</Label>
+            <Input id="hsn-sac" value={hsnSac} onChange={(e) => setHsnSac(e.target.value)} className="h-11 rounded-xl" />
+          </div>
+          <div>
+            <Label htmlFor="taxable-value" className="mb-2 block text-sm font-semibold">Taxable value (₹)</Label>
+            <Input id="taxable-value" type="number" min={0} value={taxableValue} onChange={(e) => setTaxableValue(e.target.value)} className="h-11 rounded-xl" />
+          </div>
+          <div>
+            <Label htmlFor="destination-state" className="mb-2 block text-sm font-semibold">Destination state</Label>
+            <select id="destination-state" value={destinationStateCode} onChange={(e) => setDestinationStateCode(e.target.value)} className="h-11 w-full rounded-xl border border-slate-300 px-3">
+              {INDIAN_STATE_CODES.map(([code, name]) => <option key={code} value={code}>{code} · {name}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <TaxSummary label="Supply" value={supplyType} />
+          <TaxSummary label="CGST (9%)" value={`₹${cgst.toFixed(2)}`} />
+          <TaxSummary label="SGST (9%)" value={`₹${sgst.toFixed(2)}`} />
+          <TaxSummary label="IGST (18%)" value={`₹${igst.toFixed(2)}`} />
+          <TaxSummary label="TDS / TCS demo" value={`₹${tds.toFixed(2)} / ₹${tcs.toFixed(2)}`} />
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl font-bold">Filterable Passbook</h2>
           <div className="flex gap-2">
@@ -141,4 +192,8 @@ export function RetailerLedger() {
       </section>
     </div>
   );
+}
+
+function TaxSummary({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-xl bg-slate-50 p-3"><div className="text-xs text-slate-500">{label}</div><div className="mt-1 font-semibold">{value}</div></div>;
 }

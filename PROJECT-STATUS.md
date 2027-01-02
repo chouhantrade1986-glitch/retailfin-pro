@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | Added mandatory GSTIN format validation, state-code supply detection, masked GST profiles, GST document metadata, Admin GST status and demo GST/TDS/TCS invoice breakdown. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P3.1: Added masked Aadhaar digital KYC upload demo and routed submissions into the Admin `rfp_kyc` queue. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P2.3: Added Distributor onboarding/fund/commission views and Admin masked-KYC, fund approval, and dispute resolution views using `rfp_`-prefixed demo storage. | Yes (`npm run check:rules` + ESLint + `npm run build`) |
 | 2027-01-02 | Copilot | P2.2: Added working Retailer DMT/AEPS, Mobile/DTH Recharge, Move-to-Bank Payout and filterable CSV/print passbook pages connected to shared demo wallet. | Yes (`npm run check:rules` + ESLint + `npm run build`) |

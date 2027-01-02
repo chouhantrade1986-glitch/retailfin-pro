@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
+import { GSTIN_PATTERN, gstStateCode } from "@/lib/gst";
 
 interface NetworkRetailer {
   id: string;
@@ -11,6 +12,9 @@ interface NetworkRetailer {
   mobile: string;
   city: string;
   status: "Pending" | "Active";
+  gstin: string;
+  gstStateCode: string;
+  gstinStatus: "Pending GST Verification" | "Verified" | "Rejected";
 }
 
 function loadNetwork(): NetworkRetailer[] {
@@ -28,6 +32,7 @@ export function DistributorPanel() {
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [city, setCity] = useState("");
+  const [gstin, setGstin] = useState("");
   const [fundRetailer, setFundRetailer] = useState("");
   const [fundAmount, setFundAmount] = useState("");
   const [message, setMessage] = useState("");
@@ -45,8 +50,13 @@ export function DistributorPanel() {
     event.preventDefault();
     setError("");
     setMessage("");
+    const normalizedGstin = gstin.trim().toUpperCase();
     if (name.trim().length < 2 || !/^[6-9]\d{9}$/.test(mobile) || city.trim().length < 2) {
       setError("Enter a valid name, 10-digit mobile number and city.");
+      return;
+    }
+    if (!GSTIN_PATTERN.test(normalizedGstin)) {
+      setError("Enter a valid 15-character GSTIN.");
       return;
     }
     setRetailers((current) => [{
@@ -55,10 +65,27 @@ export function DistributorPanel() {
       mobile,
       city: city.trim(),
       status: "Pending",
+      gstin: `${normalizedGstin.slice(0, 2)}••••••••••`,
+      gstStateCode: gstStateCode(normalizedGstin),
+      gstinStatus: "Pending GST Verification",
     }, ...current]);
+    try {
+      const stored = localStorage.getItem("rfp_gst_profile");
+      const profiles = stored ? JSON.parse(stored) as object[] : [];
+      localStorage.setItem("rfp_gst_profile", JSON.stringify([{
+        gstin: `${normalizedGstin.slice(0, 2)}••••••••••`,
+        stateCode: gstStateCode(normalizedGstin),
+        status: "Pending GST Verification",
+        entityName: name.trim(),
+        entityType: "Seller/Retailer",
+      }, ...profiles]));
+    } catch {
+      // Storage is optional for the demo.
+    }
     setName("");
     setMobile("");
     setCity("");
+    setGstin("");
     setMessage("Retailer onboarding request saved in rfp_network.");
   }
 
@@ -105,6 +132,17 @@ export function DistributorPanel() {
             <Field label="Retailer name" id="retailer-name" value={name} onChange={setName} />
             <Field label="Mobile" id="retailer-mobile" value={mobile} onChange={(v) => setMobile(v.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" />
             <Field label="City" id="retailer-city" value={city} onChange={setCity} />
+            <div className="sm:col-span-2">
+              <Field
+                label="GSTIN (mandatory)"
+                id="retailer-gstin"
+                value={gstin}
+                onChange={(value) => setGstin(value.toUpperCase())}
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                State code: {gstStateCode(gstin) || "—"} · Supply type is calculated from the transaction destination.
+              </p>
+            </div>
           </div>
           <Button type="submit" className="mt-5 h-11 w-full rounded-xl bg-blue-600">Save onboarding request</Button>
         </form>
@@ -132,12 +170,12 @@ export function DistributorPanel() {
         <h2 className="font-display text-xl font-bold">Retailer network</h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[620px] text-left text-sm">
-            <thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3">Retailer</th><th>Mobile</th><th>City</th><th>Status</th></tr></thead>
+            <thead className="border-b text-xs uppercase text-slate-500"><tr><th className="py-3">Retailer</th><th>Mobile</th><th>City</th><th>GSTIN / State</th><th>GST Status</th><th>Status</th></tr></thead>
             <tbody>
               {retailers.map((retailer) => (
-                <tr key={retailer.id} className="border-b border-slate-100"><td className="py-3 font-semibold">{retailer.name}</td><td>{retailer.mobile}</td><td>{retailer.city}</td><td>{retailer.status}</td></tr>
+                <tr key={retailer.id} className="border-b border-slate-100"><td className="py-3 font-semibold">{retailer.name}</td><td>{retailer.mobile}</td><td>{retailer.city}</td><td>{retailer.gstin ? `${retailer.gstin.slice(0, 2)}••••••••••` : "—"} / {retailer.gstStateCode || "—"}</td><td>{retailer.gstinStatus}</td><td>{retailer.status}</td></tr>
               ))}
-              {retailers.length === 0 && <tr><td colSpan={4} className="py-8 text-center text-slate-500">No retailers onboarded yet.</td></tr>}
+              {retailers.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-slate-500">No retailers onboarded yet.</td></tr>}
             </tbody>
           </table>
         </div>
