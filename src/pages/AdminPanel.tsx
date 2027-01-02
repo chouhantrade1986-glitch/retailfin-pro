@@ -20,7 +20,7 @@ interface KycRequest {
   };
   gstin?: string;
   gstStateCode?: string;
-  gstinStatus?: "Pending GST Verification" | "Verified" | "Rejected";
+  gstinStatus?: "Pending GST Verification" | "Verified" | "Rejected" | "Not Applicable";
 }
 
 interface FundRequest {

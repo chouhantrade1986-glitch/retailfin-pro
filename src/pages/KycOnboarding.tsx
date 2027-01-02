@@ -23,9 +23,9 @@ interface KycRequest {
     bank?: KycFileMetadata;
     gst?: KycFileMetadata;
   };
-  gstin: string;
-  gstStateCode: string;
-  gstinStatus: "Pending GST Verification";
+  gstin?: string;
+  gstStateCode?: string;
+  gstinStatus?: "Pending GST Verification" | "Not Applicable";
   submittedAt: string;
 }
 
@@ -52,12 +52,12 @@ export function KycOnboarding() {
       return;
     }
     const normalizedGstin = gstin.trim().toUpperCase();
-    if (!GSTIN_PATTERN.test(normalizedGstin)) {
+    if (normalizedGstin && !GSTIN_PATTERN.test(normalizedGstin)) {
       setError("Enter a valid 15-character GSTIN.");
       return;
     }
-    if (!panFile || !shopFile || !bankFile || !gstFile) {
-      setError("Upload PAN, GST certificate, shop photo and bank passbook documents.");
+    if (!panFile || !shopFile || !bankFile) {
+      setError("Upload PAN, shop photo and bank passbook documents.");
       return;
     }
 
@@ -70,11 +70,13 @@ export function KycOnboarding() {
         pan: metadata(panFile),
         shop: metadata(shopFile),
         bank: metadata(bankFile),
-        gst: metadata(gstFile),
+        ...(gstFile ? { gst: metadata(gstFile) } : {}),
       },
-      gstin: `${normalizedGstin.slice(0, 2)}••••••••••`,
-      gstStateCode: gstStateCode(normalizedGstin),
-      gstinStatus: "Pending GST Verification",
+      ...(normalizedGstin ? {
+        gstin: `${normalizedGstin.slice(0, 2)}••••••••••`,
+        gstStateCode: gstStateCode(normalizedGstin),
+        gstinStatus: "Pending GST Verification" as const,
+      } : { gstinStatus: "Not Applicable" as const }),
       submittedAt: new Date().toISOString(),
     };
 
@@ -84,13 +86,13 @@ export function KycOnboarding() {
       localStorage.setItem("rfp_kyc", JSON.stringify([request, ...existing]));
       const profileStored = localStorage.getItem("rfp_gst_profile");
       const profiles = profileStored ? JSON.parse(profileStored) as object[] : [];
-      localStorage.setItem("rfp_gst_profile", JSON.stringify([{
+      localStorage.setItem("rfp_gst_profile", JSON.stringify(normalizedGstin ? [{
         gstin: `${normalizedGstin.slice(0, 2)}••••••••••`,
         stateCode: gstStateCode(normalizedGstin),
         status: "Pending GST Verification",
         entityName: name.trim(),
         entityType: "Seller/Retailer",
-      }, ...profiles]));
+      }, ...profiles] : profiles));
     } catch {
       setError("Unable to save the demo KYC request in this browser.");
       return;
@@ -124,12 +126,12 @@ export function KycOnboarding() {
               <Input id="kyc-aadhaar" readOnly value="[Aadhaar Redacted]" className="h-11 rounded-xl bg-slate-50 text-slate-500" />
             </div>
             <div>
-              <Label htmlFor="kyc-gstin" className="mb-2 block text-sm font-semibold">GSTIN (mandatory)</Label>
-              <Input id="kyc-gstin" value={gstin} onChange={(event) => setGstin(event.target.value.toUpperCase())} placeholder="15-character demo GSTIN" className="h-11 rounded-xl" />
+              <Label htmlFor="kyc-gstin" className="mb-2 block text-sm font-semibold">GSTIN (optional)</Label>
+              <Input id="kyc-gstin" value={gstin} onChange={(event) => setGstin(event.target.value.toUpperCase())} placeholder="Leave blank if not registered" className="h-11 rounded-xl" />
               <p className="mt-1 text-xs text-slate-500">Detected state code: {gstStateCode(gstin) || "—"}</p>
             </div>
             <UploadField id="kyc-pan" label="PAN document" file={panFile} onChange={setPanFile} />
-            <UploadField id="kyc-gst-certificate" label="GST certificate" file={gstFile} onChange={setGstFile} accept="image/*,.pdf" />
+            <UploadField id="kyc-gst-certificate" label="GST certificate (optional)" file={gstFile} onChange={setGstFile} accept="image/*,.pdf" />
             <UploadField id="kyc-shop" label="Shop photo" file={shopFile} onChange={setShopFile} accept="image/*" />
             <UploadField id="kyc-bank" label="Bank passbook" file={bankFile} onChange={setBankFile} accept="image/*,.pdf" />
 

@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 export interface ThermalReceiptData {
   transactionId: string;
   mode: string;
+  agentName?: string;
+  beneficiaryName?: string;
   bankAccountLast4: string;
   amount: number;
   commission: number;
@@ -45,14 +47,15 @@ export function ThermalReceipt({ receipt }: ThermalReceiptProps) {
 
       <div id="thermal-payout-receipt" className="mt-5 rounded-xl border border-slate-300 bg-white p-4 text-sm">
         <div className="text-center">
-          <div className="font-display text-lg font-extrabold">RetailFin Pro</div>
-          <div className="text-xs">Move-to-Bank Receipt</div>
+          <div className="font-display text-lg font-extrabold">{receipt.agentName || "Chouhan Trade"}</div>
+          <div className="text-xs">RetailFin Pro · Counter Receipt</div>
           <div className="mt-1 text-xs">{receipt.createdAt}</div>
         </div>
         <div className="my-3 border-t border-dashed border-slate-400" />
         <ReceiptRow label="Txn ID" value={receipt.transactionId} />
         <ReceiptRow label="Mode" value={receipt.mode} />
-        <ReceiptRow label="Bank" value={`****${receipt.bankAccountLast4}`} />
+        {receipt.beneficiaryName && <ReceiptRow label="Beneficiary" value={receipt.beneficiaryName} />}
+        <ReceiptRow label="Account" value={`****${receipt.bankAccountLast4}`} />
         <ReceiptRow label="Amount" value={`₹${receipt.amount.toLocaleString("en-IN")}`} />
         <ReceiptRow label="Commission" value={`₹${receipt.commission.toLocaleString("en-IN")}`} />
         <ReceiptRow label="Net debit" value={`₹${receipt.netDebit.toLocaleString("en-IN")}`} />

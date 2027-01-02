@@ -18,6 +18,16 @@ function getSellerStateCode() {
   }
 }
 
+function hasGstProfile() {
+  try {
+    const stored = localStorage.getItem("rfp_gst_profile");
+    const profiles = stored ? JSON.parse(stored) as Array<{ gstin?: string }> : [];
+    return profiles.some((profile) => Boolean(profile.gstin));
+  } catch {
+    return false;
+  }
+}
+
 export function RetailerLedger() {
   const { balance, ledger, debitWithStatus, reconcileEntry } = useDemoWallet();
   const [account, setAccount] = useState("");
@@ -33,6 +43,7 @@ export function RetailerLedger() {
   const [hsnSac, setHsnSac] = useState("998431");
   const [taxableValue, setTaxableValue] = useState("1000");
   const [destinationStateCode, setDestinationStateCode] = useState(getSellerStateCode);
+  const [gstOptional] = useState(hasGstProfile);
   const sellerStateCode = getSellerStateCode();
   const supplyType = sellerStateCode === destinationStateCode ? "Intra-State" : "Inter-State";
   const taxable = Math.round((Math.max(0, Number(taxableValue) || 0) + Number.EPSILON) * 100) / 100;
@@ -88,6 +99,8 @@ export function RetailerLedger() {
     setThermalReceipt({
       transactionId: payout.id,
       mode,
+      agentName: "Chouhan Trade",
+      beneficiaryName: "Bank Settlement",
       bankAccountLast4: account.replace(/\D/g, "").slice(-4),
       amount: value,
       commission,
@@ -102,6 +115,8 @@ export function RetailerLedger() {
     setThermalReceipt({
       transactionId: entry.id,
       mode: entry.name.includes("IMPS") ? "IMPS" : entry.name.includes("NEFT") ? "NEFT" : "Payout",
+      agentName: "Chouhan Trade",
+      beneficiaryName: entry.name,
       bankAccountLast4: "----",
       amount: entry.amount,
       commission: 0,
@@ -206,13 +221,19 @@ export function RetailerLedger() {
             </select>
           </div>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <TaxSummary label="Supply" value={supplyType} />
-          <TaxSummary label="CGST (9%)" value={`₹${cgst.toFixed(2)}`} />
-          <TaxSummary label="SGST (9%)" value={`₹${sgst.toFixed(2)}`} />
-          <TaxSummary label="IGST (18%)" value={`₹${igst.toFixed(2)}`} />
-          <TaxSummary label="TDS / TCS demo" value={`₹${tds.toFixed(2)} / ₹${tcs.toFixed(2)}`} />
-        </div>
+        {gstOptional ? (
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <TaxSummary label="Supply" value={supplyType} />
+            <TaxSummary label="CGST (9%)" value={`₹${cgst.toFixed(2)}`} />
+            <TaxSummary label="SGST (9%)" value={`₹${sgst.toFixed(2)}`} />
+            <TaxSummary label="IGST (18%)" value={`₹${igst.toFixed(2)}`} />
+            <TaxSummary label="TDS / TCS demo" value={`₹${tds.toFixed(2)} / ₹${tcs.toFixed(2)}`} />
+          </div>
+        ) : (
+          <div className="mt-5 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+            GST-free counter profile — no GST charge or GSTIN block is applied. Commission/TDS remains in the passbook.
+          </div>
+        )}
       </section>
 
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">

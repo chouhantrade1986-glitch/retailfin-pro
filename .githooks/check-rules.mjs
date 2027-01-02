@@ -22,7 +22,7 @@ const ALLOWED_MD = new Set([
   "AGENTS.md", "CLAUDE.md", "README.md", "PROJECT-STATUS.md", "NEW-AI-PROMPT.md",
 ]);
 
-const ALLOWED_DOCS_FILES = new Set(["RELEASE-QA.md"]);
+const ALLOWED_DOCS_FILES = new Set(["RELEASE-QA.md", "ROADMAP.md"]);
 
 const ALLOWED_SRC_DIRS = new Set([
   "components", "sections", "pages", "layouts", "data", "hooks", "lib", "services", "types",

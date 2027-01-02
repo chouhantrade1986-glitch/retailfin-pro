@@ -15,7 +15,7 @@ interface NetworkRetailer {
   status: "Pending" | "Active";
   gstin: string;
   gstStateCode: string;
-  gstinStatus: "Pending GST Verification" | "Verified" | "Rejected";
+  gstinStatus: "Pending GST Verification" | "Verified" | "Rejected" | "Not Applicable";
 }
 
 function loadNetwork(): NetworkRetailer[] {
@@ -80,7 +80,7 @@ export function DistributorPanel() {
       setError("Enter a valid name, 10-digit mobile number and city.");
       return;
     }
-    if (!GSTIN_PATTERN.test(normalizedGstin)) {
+    if (normalizedGstin && !GSTIN_PATTERN.test(normalizedGstin)) {
       setError("Enter a valid 15-character GSTIN.");
       return;
     }
@@ -90,20 +90,20 @@ export function DistributorPanel() {
       mobile,
       city: city.trim(),
       status: "Pending",
-      gstin: `${normalizedGstin.slice(0, 2)}••••••••••`,
+      gstin: normalizedGstin ? `${normalizedGstin.slice(0, 2)}••••••••••` : "",
       gstStateCode: gstStateCode(normalizedGstin),
-      gstinStatus: "Pending GST Verification",
+      gstinStatus: normalizedGstin ? "Pending GST Verification" : "Not Applicable",
     }, ...current]);
     try {
       const stored = localStorage.getItem("rfp_gst_profile");
       const profiles = stored ? JSON.parse(stored) as object[] : [];
-      localStorage.setItem("rfp_gst_profile", JSON.stringify([{
+      localStorage.setItem("rfp_gst_profile", JSON.stringify(normalizedGstin ? [{
         gstin: `${normalizedGstin.slice(0, 2)}••••••••••`,
         stateCode: gstStateCode(normalizedGstin),
         status: "Pending GST Verification",
         entityName: name.trim(),
         entityType: "Seller/Retailer",
-      }, ...profiles]));
+      }, ...profiles] : profiles));
     } catch {
       // Storage is optional for the demo.
     }
@@ -164,7 +164,7 @@ export function DistributorPanel() {
             <Field label="City" id="retailer-city" value={city} onChange={setCity} />
             <div className="sm:col-span-2">
               <Field
-                label="GSTIN (mandatory)"
+                label="GSTIN (optional)"
                 id="retailer-gstin"
                 value={gstin}
                 onChange={(value) => setGstin(value.toUpperCase())}
