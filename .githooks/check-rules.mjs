@@ -94,16 +94,34 @@ const stagedDiff = git(["diff", "--cached", "--no-color", "--unified=0"], true);
 const secretPatterns = [
   { name: "GitHub token", re: /\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/ },
   { name: "OpenAI-style API key", re: /\bsk-[A-Za-z0-9_-]{24,}/ },
+  { name: "AWS access key", re: /\bAKIA[A-Z0-9]{16}\b/ },
+  { name: "Google-style API key", re: /\bAIza[A-Za-z0-9_-]{20,}\b/ },
   { name: "Private key block", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
+  {
+    name: "generic API key/secret/password",
+    re: /\b(?:api[_-]?key|secret(?:_key)?|password|passwd|access[_-]?token|auth[_-]?token)\b\s*[:=]\s*["'][^"'$]{12,}["']/i,
+  },
+  { name: "Aadhaar number", re: /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/ },
+  { name: "PAN number", re: /\b[A-Z]{5}\d{4}[A-Z]\b/ },
 ];
 let currentFile = "(unknown)";
 for (const line of stagedDiff.split(/\r?\n/)) {
   if (line.startsWith("+++ b/")) {
     currentFile = line.slice(6);
   } else if (line.startsWith("+") && !line.startsWith("+++")) {
+    const isExample = currentFile === ".env.example" || currentFile.endsWith("/.env.example");
+    const isPlaceholder = /(?:replace[_-]?me|change[_-]?me|example|placeholder|redacted)/i.test(line);
     for (const pat of secretPatterns) {
-      if (pat.re.test(line)) {
+      if (pat.re.test(line) && !(isExample && isPlaceholder)) {
         errors.push(`SECRET BLOCKED: Possible ${pat.name} in staged changes of "${currentFile}". Never commit tokens, keys or passwords to this public repo.`);
+      }
+    }
+    const storageCall = line.match(/localStorage\.(getItem|setItem|removeItem)\s*\(\s*([^,\)]*)/);
+    if (storageCall) {
+      const keyExpression = storageCall[2].trim();
+      const literalKey = keyExpression.match(/^["'`]([^"'`]*)["'`]$/);
+      if (!literalKey || !literalKey[1].startsWith("rfp_")) {
+        errors.push(`LOCAL STORAGE KEY BLOCKED: "${currentFile}" must use an rfp_-prefixed literal key.`);
       }
     }
   }
