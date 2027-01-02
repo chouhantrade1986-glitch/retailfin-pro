@@ -24,6 +24,15 @@ const mockTickets = [];
 const idempotencyResponses = new Map();
 const pendingIdempotency = new Map();
 
+app.use((request, _response, next) => {
+  request.auditContext = {
+    requestId: request.header("X-Request-ID") || randomBytes(8).toString("hex"),
+    method: request.method,
+    path: request.path,
+  };
+  next();
+});
+
 app.get("/api/health", (_request, response) => {
   response.json({ ok: true, service: "RetailFin Pro API", database: "retailfin_pro_db" });
 });
@@ -38,6 +47,7 @@ app.post("/api/auth/login", (request, response) => {
     return response.status(400).json({ error: "Valid mobile and role are required" });
   }
   const token = signJwt({ sub: `demo-${mobile}`, role }, jwtSecret);
+  writeAuditLog("auth.login", "success", request.auditContext, { role });
   return response.json({ ok: true, demo: true, token, role });
 });
 
@@ -46,8 +56,10 @@ app.post("/api/auth/mpin", (request, response) => {
     return response.status(503).json({ error: "DEMO_MPIN_HASH is not configured" });
   }
   verifyMpin(String(request.body.mpin || ""), demoMpinHash).then((ok) => {
+    writeAuditLog("auth.mpin.verify", ok ? "success" : "denied", request.auditContext);
     response.json({ ok, demo: true });
   }).catch(() => {
+    writeAuditLog("auth.mpin.verify", "error", request.auditContext);
     response.status(500).json({ error: "MPIN verification failed" });
   });
 });
@@ -61,14 +73,17 @@ app.get("/api/ledger", authenticate, (_request, response) => {
 });
 
 app.post("/api/transactions/dmt", authenticate, requireRoles("Retailer", "Distributor", "Admin"), (request, response) => {
+  writeAuditLog("transaction.dmt.request", "accepted", request.auditContext, { role: request.auth.role });
   runIdempotentDebit(request, response, "DMT", request.body.amount);
 });
 
 app.post("/api/transactions/payout", authenticate, requireRoles("Retailer", "Distributor", "Admin"), (request, response) => {
+  writeAuditLog("transaction.payout.request", "accepted", request.auditContext, { role: request.auth.role });
   runIdempotentDebit(request, response, "Payout", request.body.amount);
 });
 
 app.post("/api/transactions/wallet-transfer", authenticate, requireRoles("Distributor", "Admin"), (request, response) => {
+  writeAuditLog("transaction.wallet-transfer.request", "accepted", request.auditContext, { role: request.auth.role });
   runIdempotentDebit(request, response, "Wallet Transfer", request.body.amount);
 });
 
@@ -116,6 +131,7 @@ app.patch("/api/tickets/:id", authenticate, requireRoles("Admin"), (request, res
   if (!ticket) return response.status(404).json({ error: "Ticket not found" });
   ticket.status = "Resolved";
   ticket.note = request.body.note || ticket.note;
+  writeAuditLog("admin.ticket.resolve", "success", request.auditContext, { ticketId: ticket.id, role: request.auth.role });
   return response.json({ data: ticket, source: "api" });
 });
 
@@ -195,6 +211,19 @@ async function runIdempotentDebit(request, response, service, rawAmount) {
 function maskedGstin(gstin) {
   const value = String(gstin || "").toUpperCase();
   return value.length >= 2 ? `${value.slice(0, 2)}••••••••••` : "[GSTIN Redacted]";
+}
+
+function writeAuditLog(action, outcome, context, metadata = {}) {
+  const entry = {
+    at: new Date().toISOString(),
+    action,
+    outcome,
+    requestId: context.requestId,
+    method: context.method,
+    path: context.path,
+    metadata,
+  };
+  console.log(JSON.stringify(entry));
 }
 
 function normalizeRole(role) {
