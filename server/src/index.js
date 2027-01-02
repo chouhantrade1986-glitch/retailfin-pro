@@ -1,9 +1,9 @@
 import cors from "cors";
 import "dotenv/config";
 import express from "express";
-import { createHmac, timingSafeEqual, randomBytes, scrypt as scryptCallback } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual, randomBytes, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
-import { withDbTransaction } from "./db.js";
+import { databaseEnabled, pool, withDbTransaction } from "./db.js";
 
 const scrypt = promisify(scryptCallback);
 const app = express();
@@ -37,7 +37,7 @@ app.get("/api/health", (_request, response) => {
   response.json({ ok: true, service: "RetailFin Pro API", database: "retailfin_pro_db" });
 });
 
-app.post("/api/auth/login", (request, response) => {
+app.post("/api/auth/login", async (request, response) => {
   if (!jwtSecret) {
     return response.status(503).json({ error: "JWT_SECRET is not configured" });
   }
@@ -45,6 +45,15 @@ app.post("/api/auth/login", (request, response) => {
   const role = normalizeRole(request.body.role);
   if (!/^[6-9]\d{9}$/.test(mobile) || !role) {
     return response.status(400).json({ error: "Valid mobile and role are required" });
+  }
+  if (databaseEnabled) {
+    try {
+      await withDbTransaction(async (connection) => {
+        await ensureUser(connection, mobile, role);
+      });
+    } catch {
+      return response.status(503).json({ error: "Database unavailable" });
+    }
   }
   const token = signJwt({ sub: `demo-${mobile}`, role }, jwtSecret);
   writeAuditLog("auth.login", "success", request.auditContext, { role });
@@ -64,8 +73,18 @@ app.post("/api/auth/mpin", (request, response) => {
   });
 });
 
-app.get("/api/wallet", authenticate, (_request, response) => {
-  response.json({ data: mockWallet, source: "api" });
+app.get("/api/wallet", authenticate, async (_request, response) => {
+  if (!databaseEnabled) {
+    response.json({ data: mockWallet, source: "api" });
+    return;
+  }
+  try {
+    const userId = await resolveUserId(requestUserSubject(_request));
+    const [rows] = await pool.query("SELECT balance_minor FROM wallet WHERE user_id = ?", [userId]);
+    response.json({ data: { balance: Number(rows[0]?.balance_minor ?? 0), currency: "INR" }, source: "api" });
+  } catch {
+    response.status(503).json({ error: "Database unavailable" });
+  }
 });
 
 app.get("/api/ledger", authenticate, (_request, response) => {
@@ -87,15 +106,41 @@ app.post("/api/transactions/wallet-transfer", authenticate, requireRoles("Distri
   runIdempotentDebit(request, response, "Wallet Transfer", request.body.amount);
 });
 
-app.get("/api/kyc", authenticate, requireRoles("Retailer", "Distributor", "Admin"), (_request, response) => response.json({ data: mockKyc, source: "api" }));
+app.get("/api/kyc", authenticate, requireRoles("Retailer", "Distributor", "Admin"), async (_request, response) => {
+  if (!databaseEnabled) {
+    response.json({ data: mockKyc, source: "api" });
+    return;
+  }
+  try {
+    const userId = await resolveUserId(requestUserSubject(_request));
+    const [rows] = await pool.query(
+      "SELECT id, masked_aadhaar AS maskedId, kyc_status AS status, document_metadata AS documents, gstin_masked AS gstin, state_code AS gstStateCode, gst_status AS gstinStatus FROM kyc_gst_profiles WHERE user_id = ? ORDER BY created_at DESC",
+      [userId],
+    );
+    response.json({ data: rows, source: "api" });
+  } catch {
+    response.status(503).json({ error: "Database unavailable" });
+  }
+});
 
-app.post("/api/kyc", authenticate, requireRoles("Retailer", "Distributor", "Admin"), (request, response) => {
+app.post("/api/kyc", authenticate, requireRoles("Retailer", "Distributor", "Admin"), async (request, response) => {
   const entry = {
     id: `KYC-${Date.now().toString().slice(-8)}`,
     name: request.body.name,
     maskedId: "[Aadhaar Redacted]",
     status: "Pending Verification",
   };
+  if (databaseEnabled) {
+    try {
+      const userId = await resolveUserId(requestUserSubject(request));
+      await pool.execute(
+        "INSERT INTO kyc_gst_profiles (user_id, masked_aadhaar, gstin_masked, state_code, document_metadata, kyc_status, gst_status) VALUES (?, ?, ?, ?, ?, 'Pending Verification', 'Pending GST Verification')",
+        [userId, entry.maskedId, request.body.gstinMasked || "[GSTIN Redacted]", request.body.stateCode || "", JSON.stringify(request.body.documents || {})],
+      );
+    } catch {
+      return response.status(503).json({ error: "Database unavailable" });
+    }
+  }
   mockKyc.unshift(entry);
   response.status(201).json({ data: entry, source: "api" });
 });
@@ -113,22 +158,53 @@ app.post("/api/gst-profiles", authenticate, requireRoles("Retailer", "Distributo
   });
 });
 
-app.get("/api/tickets", authenticate, (_request, response) => response.json({ data: mockTickets, source: "api" }));
+app.get("/api/tickets", authenticate, async (_request, response) => {
+  if (!databaseEnabled) {
+    response.json({ data: mockTickets, source: "api" });
+    return;
+  }
+  try {
+    const userId = await resolveUserId(requestUserSubject(_request));
+    const [rows] = await pool.query("SELECT id, subject, status, resolution_note AS note FROM tickets WHERE user_id = ? ORDER BY created_at DESC", [userId]);
+    response.json({ data: rows, source: "api" });
+  } catch {
+    response.status(503).json({ error: "Database unavailable" });
+  }
+});
 
-app.post("/api/tickets", authenticate, (request, response) => {
+app.post("/api/tickets", authenticate, async (request, response) => {
   const ticket = {
     id: `TICKET-${Date.now().toString().slice(-8)}`,
     subject: request.body.subject,
     status: "Open",
     note: request.body.description || "",
   };
+  if (databaseEnabled) {
+    try {
+      const userId = await resolveUserId(requestUserSubject(request));
+      await pool.execute("INSERT INTO tickets (user_id, subject, description, status) VALUES (?, ?, ?, 'Open')", [userId, ticket.subject, ticket.note]);
+    } catch {
+      return response.status(503).json({ error: "Database unavailable" });
+    }
+  }
   mockTickets.unshift(ticket);
   response.status(201).json({ data: ticket, source: "api" });
 });
 
-app.patch("/api/tickets/:id", authenticate, requireRoles("Admin"), (request, response) => {
+app.patch("/api/tickets/:id", authenticate, requireRoles("Admin"), async (request, response) => {
   const ticket = mockTickets.find((item) => item.id === request.params.id);
-  if (!ticket) return response.status(404).json({ error: "Ticket not found" });
+  if (!ticket && !databaseEnabled) return response.status(404).json({ error: "Ticket not found" });
+  if (databaseEnabled) {
+    try {
+      await pool.execute("UPDATE tickets SET status = 'Resolved', resolution_note = ?, resolved_at = NOW() WHERE id = ?", [request.body.note || "", request.params.id]);
+    } catch {
+      return response.status(503).json({ error: "Database unavailable" });
+    }
+  }
+  if (!ticket) {
+    writeAuditLog("admin.ticket.resolve", "success", request.auditContext, { ticketId: request.params.id, role: request.auth.role });
+    return response.json({ data: { id: request.params.id, status: "Resolved", note: request.body.note || "" }, source: "api" });
+  }
   ticket.status = "Resolved";
   ticket.note = request.body.note || ticket.note;
   writeAuditLog("admin.ticket.resolve", "success", request.auditContext, { ticketId: ticket.id, role: request.auth.role });
@@ -186,11 +262,50 @@ async function runIdempotentDebit(request, response, service, rawAmount) {
       return { status: 200, body: { data: { wallet: mockWallet, transaction: entry }, source: "api" } };
     };
 
-    if (process.env.DB_ENABLED === "true") {
+    if (databaseEnabled) {
       return withDbTransaction(async (connection) => {
-        const [rows] = await connection.query("SELECT 1 AS ok");
-        if (rows[0]?.ok !== 1) throw new Error("Database transaction guard unavailable");
-        return execute();
+        const userId = await resolveUserId(requestUserSubject(request), connection);
+        const amount = Number(rawAmount);
+        if (!Number.isFinite(amount) || amount <= 0) return { status: 400, body: { error: "Invalid amount" } };
+        const requestHash = createHash("sha256").update(JSON.stringify({ service, amount })).digest("hex");
+        const [existingRows] = await connection.query(
+          "SELECT response_status, response_body FROM idempotency_keys WHERE idempotency_key = ?",
+          [idempotencyKey],
+        );
+        if (existingRows.length > 0) {
+          const stored = existingRows[0];
+          return {
+            status: Number(stored.response_status),
+            body: typeof stored.response_body === "string" ? JSON.parse(stored.response_body) : stored.response_body,
+          };
+        }
+        const [walletRows] = await connection.query(
+          "SELECT balance_minor, version FROM wallet WHERE user_id = ? FOR UPDATE",
+          [userId],
+        );
+        const currentBalance = Number(walletRows[0]?.balance_minor ?? 0);
+        if (currentBalance < amount) return { status: 422, body: { error: "Insufficient wallet balance" } };
+        const externalId = `${service}-${randomBytes(12).toString("hex")}`;
+        await connection.execute(
+          "UPDATE wallet SET balance_minor = balance_minor - ?, version = version + 1 WHERE user_id = ?",
+          [amount, userId],
+        );
+        await connection.execute(
+          "INSERT INTO ledger (user_id, external_id, service, amount_minor, type, status) VALUES (?, ?, ?, ?, 'debit', 'Success')",
+          [userId, externalId, service, amount],
+        );
+        const body = {
+          data: {
+            wallet: { balance: currentBalance - amount, currency: "INR" },
+            transaction: { id: externalId, name: service, amount, type: "debit", status: "Success" },
+          },
+          source: "api",
+        };
+        await connection.execute(
+          "INSERT INTO idempotency_keys (idempotency_key, user_id, request_hash, response_status, response_body, expires_at) VALUES (?, ?, ?, 200, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))",
+          [idempotencyKey, userId, requestHash, JSON.stringify(body)],
+        );
+        return { status: 200, body };
       });
     }
     return execute();
@@ -211,6 +326,27 @@ async function runIdempotentDebit(request, response, service, rawAmount) {
 function maskedGstin(gstin) {
   const value = String(gstin || "").toUpperCase();
   return value.length >= 2 ? `${value.slice(0, 2)}••••••••••` : "[GSTIN Redacted]";
+}
+
+function requestUserSubject(request) {
+  return String(request.auth?.sub || "").replace(/^demo-/, "");
+}
+
+async function resolveUserId(mobile, connection = pool) {
+  const [rows] = await connection.query("SELECT id FROM users WHERE mobile = ?", [mobile]);
+  if (rows.length === 0) throw new Error("User not found");
+  return rows[0].id;
+}
+
+async function ensureUser(connection, mobile, role) {
+  await connection.execute(
+    "INSERT INTO users (mobile, role, mpin_hash) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE role = VALUES(role)",
+    [mobile, role, demoMpinHash || ""],
+  );
+  await connection.execute(
+    "INSERT INTO wallet (user_id, balance_minor) SELECT id, 48650 FROM users WHERE mobile = ? ON DUPLICATE KEY UPDATE user_id = user_id",
+    [mobile],
+  );
 }
 
 function writeAuditLog(action, outcome, context, metadata = {}) {

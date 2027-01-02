@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router";
 import { Toaster, toast } from "sonner";
 import { AuthDialog, type SessionUser } from "@/components/AuthDialog";
 import { PolicyDialog, ServiceDialog } from "@/components/InfoDialogs";
@@ -30,19 +30,52 @@ const SupportTickets = lazy(() => import("@/pages/SupportTickets").then((module)
 
 type AppRole = "Retailer" | "Distributor" | "Admin";
 
-function RoleRoute({ allowedRoles, children }: { allowedRoles: AppRole[]; children: ReactNode }) {
-  const location = useLocation();
-  let role: AppRole | null = null;
-  try {
-    const stored = localStorage.getItem("rfp_user");
-    const parsed = stored ? JSON.parse(stored) as { role?: string } : null;
-    role = parsed?.role && allowedRoles.includes(parsed.role as AppRole) ? parsed.role as AppRole : null;
-  } catch {
-    role = null;
+function RoleRoute({
+  allowedRoles,
+  children,
+  sessionReady,
+  user,
+  onSwitchAdmin,
+}: {
+  allowedRoles: AppRole[];
+  children: ReactNode;
+  sessionReady: boolean;
+  user: SessionUser | null;
+  onSwitchAdmin: () => void;
+}) {
+  if (!sessionReady) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div role="status" className="rounded-2xl border border-slate-200 bg-white px-6 py-5 text-sm font-semibold text-slate-600 shadow-sm">
+          Loading demo session…
+        </div>
+      </div>
+    );
   }
 
-  if (!role) {
-    return <Navigate to="/" replace state={{ from: location.pathname }} />;
+  const role = user?.role as AppRole | undefined;
+  if (!role || !allowedRoles.includes(role)) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center p-4">
+        <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+          <h1 className="font-display text-xl font-bold text-slate-950">Admin access required</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600">
+            {user ? `This demo session is signed in as ${user.role}.` : "No demo session is active."}
+            {" "}This page remains available for role verification instead of redirecting immediately.
+          </p>
+          {allowedRoles.includes("Admin") && (
+            <button
+              type="button"
+              onClick={onSwitchAdmin}
+              className="mt-5 h-11 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              Switch to Admin Demo
+            </button>
+          )}
+          <Link to="/app" className="mt-3 block text-sm font-semibold text-blue-600">Back to dashboard</Link>
+        </div>
+      </div>
+    );
   }
   return children;
 }
@@ -139,6 +172,23 @@ function AppContent() {
 }
 
 export default function App() {
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(getInitialUser);
+  const sessionReady = true;
+
+  function switchToAdminDemo() {
+    const adminUser: SessionUser = {
+      name: "Admin Demo",
+      mobile: "9000000000",
+      role: "Admin",
+    };
+    setSessionUser(adminUser);
+    try {
+      localStorage.setItem("rfp_user", JSON.stringify(adminUser));
+    } catch {
+      // Demo session remains usable for this render.
+    }
+  }
+
   return (
     <DemoWalletProvider>
       <BrowserRouter>
@@ -155,11 +205,11 @@ export default function App() {
             <Route path="banking" element={<RetailerBanking />} />
             <Route path="recharge" element={<RetailerRecharge />} />
             <Route path="ledger" element={<RetailerLedger />} />
-            <Route path="kyc" element={<RoleRoute allowedRoles={["Retailer", "Distributor", "Admin"]}><KycOnboarding /></RoleRoute>} />
+            <Route path="kyc" element={<RoleRoute allowedRoles={["Retailer", "Distributor", "Admin"]} sessionReady={sessionReady} user={sessionUser} onSwitchAdmin={switchToAdminDemo}><KycOnboarding /></RoleRoute>} />
             <Route path="extended" element={<ExtendedServices />} />
             <Route path="support" element={<SupportTickets />} />
-            <Route path="distributor" element={<RoleRoute allowedRoles={["Distributor", "Admin"]}><DistributorPanel /></RoleRoute>} />
-            <Route path="admin" element={<RoleRoute allowedRoles={["Admin"]}><AdminPanel /></RoleRoute>} />
+            <Route path="distributor" element={<RoleRoute allowedRoles={["Distributor", "Admin"]} sessionReady={sessionReady} user={sessionUser} onSwitchAdmin={switchToAdminDemo}><DistributorPanel /></RoleRoute>} />
+            <Route path="admin" element={<RoleRoute allowedRoles={["Admin"]} sessionReady={sessionReady} user={sessionUser} onSwitchAdmin={switchToAdminDemo}><AdminPanel /></RoleRoute>} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

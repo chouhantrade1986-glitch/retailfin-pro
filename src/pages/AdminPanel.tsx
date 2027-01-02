@@ -58,6 +58,15 @@ function loadStored<T>(key: string, fallback: T[]): T[] {
 
 export function AdminPanel() {
   const { credit } = useDemoWallet();
+  const [sessionRole, setSessionRole] = useState(() => {
+    try {
+      const stored = localStorage.getItem("rfp_user");
+      const parsed = stored ? JSON.parse(stored) as { role?: string } : null;
+      return parsed?.role ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [kyc, setKyc] = useState<KycRequest[]>(() => loadStored("rfp_kyc", initialKyc));
   const [funds, setFunds] = useState<FundRequest[]>(() => loadStored("rfp_fund_requests", initialFunds));
   const [tickets, setTickets] = useState<Ticket[]>(() => loadStored("rfp_tickets", [
@@ -131,6 +140,26 @@ export function AdminPanel() {
     const note = resolution[id]?.trim();
     if (!note) return;
     setTickets((current) => current.map((item) => item.id === id ? { ...item, status: "Resolved", note } : item));
+  }
+
+  if (sessionRole !== "Admin") {
+    return (
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+        <h1 className="font-display text-2xl font-bold text-slate-950">Admin access required</h1>
+        <p className="mt-2 text-sm text-slate-600">The demo session is not currently assigned the Admin role.</p>
+        <Button
+          type="button"
+          onClick={() => {
+            const demoUser = { name: "Admin Demo", mobile: "9000000000", role: "Admin" };
+            localStorage.setItem("rfp_user", JSON.stringify(demoUser));
+            setSessionRole("Admin");
+          }}
+          className="mt-5 h-11 rounded-xl bg-blue-600"
+        >
+          Switch to Admin Demo
+        </Button>
+      </div>
+    );
   }
 
   return (

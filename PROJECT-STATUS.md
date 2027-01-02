@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | Fixed admin demo session hydration flicker with explicit loading/access UI, and added live MySQL persistence paths for wallet, transactions, KYC, tickets with in-memory fallback. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | R3 phase 1: Strengthened secret/rfp storage gate checks and added API contract smoke tests for health, auth/RBAC denial, MPIN and idempotency replay. | Yes (`check:rules` + full ESLint + route smoke + `npm run build` + `npm run test:api`) |
 | 2027-01-02 | Copilot | R2 phase 2: Added bearer/idempotency/timeout/abort/structured errors to API client and privacy-safe structured audit logs for auth, transactions and admin actions. | Yes (`check:rules` + full ESLint + route smoke + `npm run build`) |
 | 2027-01-02 | Copilot | R2 phase 1: Added JWT/session middleware, role guard, hashed MPIN verification helper and frontend role-aware routes for distributor/admin/KYC. | Yes (`check:rules` + full ESLint + route smoke + `npm run build` + auth/MPIN smoke) |
