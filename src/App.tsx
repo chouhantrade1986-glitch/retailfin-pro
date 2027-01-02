@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { lazy, Suspense, useState, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { Toaster, toast } from "sonner";
 import { AuthDialog, type SessionUser } from "@/components/AuthDialog";
 import { PolicyDialog, ServiceDialog } from "@/components/InfoDialogs";
@@ -27,6 +27,25 @@ const AdminPanel = lazy(() => import("@/pages/AdminPanel").then((module) => ({ d
 const KycOnboarding = lazy(() => import("@/pages/KycOnboarding").then((module) => ({ default: module.KycOnboarding })));
 const ExtendedServices = lazy(() => import("@/pages/ExtendedServices").then((module) => ({ default: module.ExtendedServices })));
 const SupportTickets = lazy(() => import("@/pages/SupportTickets").then((module) => ({ default: module.SupportTickets })));
+
+type AppRole = "Retailer" | "Distributor" | "Admin";
+
+function RoleRoute({ allowedRoles, children }: { allowedRoles: AppRole[]; children: ReactNode }) {
+  const location = useLocation();
+  let role: AppRole | null = null;
+  try {
+    const stored = localStorage.getItem("rfp_user");
+    const parsed = stored ? JSON.parse(stored) as { role?: string } : null;
+    role = parsed?.role && allowedRoles.includes(parsed.role as AppRole) ? parsed.role as AppRole : null;
+  } catch {
+    role = null;
+  }
+
+  if (!role) {
+    return <Navigate to="/" replace state={{ from: location.pathname }} />;
+  }
+  return children;
+}
 
 function getInitialUser(): SessionUser | null {
   try {
@@ -136,11 +155,11 @@ export default function App() {
             <Route path="banking" element={<RetailerBanking />} />
             <Route path="recharge" element={<RetailerRecharge />} />
             <Route path="ledger" element={<RetailerLedger />} />
-            <Route path="kyc" element={<KycOnboarding />} />
+            <Route path="kyc" element={<RoleRoute allowedRoles={["Retailer", "Distributor", "Admin"]}><KycOnboarding /></RoleRoute>} />
             <Route path="extended" element={<ExtendedServices />} />
             <Route path="support" element={<SupportTickets />} />
-            <Route path="distributor" element={<DistributorPanel />} />
-            <Route path="admin" element={<AdminPanel />} />
+            <Route path="distributor" element={<RoleRoute allowedRoles={["Distributor", "Admin"]}><DistributorPanel /></RoleRoute>} />
+            <Route path="admin" element={<RoleRoute allowedRoles={["Admin"]}><AdminPanel /></RoleRoute>} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

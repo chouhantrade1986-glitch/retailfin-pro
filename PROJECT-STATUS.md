@@ -58,6 +58,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | R2 phase 1: Added JWT/session middleware, role guard, hashed MPIN verification helper and frontend role-aware routes for distributor/admin/KYC. | Yes (`check:rules` + full ESLint + route smoke + `npm run build` + auth/MPIN smoke) |
 | 2027-01-02 | Copilot | Added GST state-code 25/31/38, negative taxable rounding guards, GST/wallet cross-tab sync, MPIN guards for AEPS/Hero DMT, and MySQL pool + idempotency starter transaction guard. | Yes (`check:rules` + full ESLint + route smoke + `npm run build` + backend health/idempotency smoke) |
 | 2027-01-02 | Copilot | Added Node.js/Express/MySQL starter backend in `server/`, matching API contract routes, `retailfin_pro_db` schema, environment template and health smoke verification. | Yes (`check:rules` + full ESLint + `npm run build` + `/api/health`) |
 | 2027-01-02 | Copilot | P4.2: Completed route aliases/smoke verification, API/database schema blueprint, lazy route loading and release polish for Production-Ready Frontend v1.0. | Yes (`check:rules` + full ESLint + route smoke + `npm run build`) |
