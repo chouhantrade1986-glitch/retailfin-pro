@@ -75,6 +75,36 @@ async function main() {
   assert(replay.response.status === 200, "Idempotent DMT replay should succeed");
   assert(first.body.data.transaction.id === replay.body.data.transaction.id, "Idempotent replay should return the same transaction");
 
+  const insufficient = await request("/api/transactions/dmt", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${login.body.token}`,
+      "Idempotency-Key": `insufficient-${randomBytes(8).toString("hex")}`,
+    },
+    body: JSON.stringify({ amount: 999999 }),
+  });
+  assert(insufficient.response.status === 422, "Insufficient balance should return 422");
+
+  const duplicateKey = `duplicate-${randomBytes(8).toString("hex")}`;
+  const duplicateFirst = await request("/api/transactions/payout", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${login.body.token}`,
+      "Idempotency-Key": duplicateKey,
+    },
+    body: JSON.stringify({ amount: 50 }),
+  });
+  const duplicateReplay = await request("/api/transactions/payout", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${login.body.token}`,
+      "Idempotency-Key": duplicateKey,
+    },
+    body: JSON.stringify({ amount: 50 }),
+  });
+  assert(duplicateFirst.response.status === 200 && duplicateReplay.response.status === 200, "Duplicate idempotency key should replay");
+  assert(duplicateFirst.body.data.transaction.id === duplicateReplay.body.data.transaction.id, "Duplicate replay should not create a second transaction");
+
   console.log("API contract smoke PASS");
   } finally {
     server.kill("SIGTERM");

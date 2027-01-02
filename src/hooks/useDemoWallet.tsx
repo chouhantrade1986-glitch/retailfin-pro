@@ -15,6 +15,8 @@ export interface LedgerEntry {
   status: string;
   type: "credit" | "debit";
   at: string;
+  retryOf?: string;
+  settlement?: "Settled" | "Pending" | "Failed";
 }
 
 interface DemoWalletContextValue {
@@ -22,6 +24,8 @@ interface DemoWalletContextValue {
   ledger: LedgerEntry[];
   credit: (amount: number, name: string, idPrefix?: string) => boolean;
   debit: (amount: number, name: string, idPrefix?: string) => boolean;
+  debitWithStatus: (amount: number, name: string, idPrefix: string, status: "Success" | "Pending" | "Failed") => LedgerEntry | null;
+  reconcileEntry: (id: string, status: "Success" | "Pending" | "Failed") => void;
   addLedgerEntry: (entry: Omit<LedgerEntry, "at">) => void;
 }
 
@@ -95,6 +99,31 @@ export function DemoWalletProvider({ children }: { children: ReactNode }) {
     setLedger((current) => [nextEntry, ...current].slice(0, 50));
   }, []);
 
+  const debitWithStatus = useCallback((amount: number, name: string, idPrefix: string, status: "Success" | "Pending" | "Failed") => {
+    if (!Number.isFinite(amount) || amount <= 0 || balanceRef.current < amount) return null;
+    const entry: LedgerEntry = {
+      id: `${idPrefix}-${Math.floor(1000 + Math.random() * 8999)}`,
+      name,
+      amount,
+      status,
+      settlement: status === "Success" ? "Settled" : status,
+      type: "debit",
+      at: new Date().toISOString(),
+    };
+    balanceRef.current -= amount;
+    setBalance(balanceRef.current);
+    setLedger((current) => [entry, ...current].slice(0, 50));
+    return entry;
+  }, []);
+
+  const reconcileEntry = useCallback((id: string, status: "Success" | "Pending" | "Failed") => {
+    setLedger((current) => current.map((entry) => entry.id === id ? {
+      ...entry,
+      status,
+      settlement: status === "Success" ? "Settled" : status,
+    } : entry));
+  }, []);
+
   const credit = useCallback((amount: number, name: string, idPrefix = "CR") => {
     if (!Number.isFinite(amount) || amount <= 0) return false;
     const nextBalance = balanceRef.current + amount;
@@ -126,7 +155,7 @@ export function DemoWalletProvider({ children }: { children: ReactNode }) {
   }, [addLedgerEntry]);
 
   return (
-    <DemoWalletContext.Provider value={{ balance, ledger, credit, debit, addLedgerEntry }}>
+    <DemoWalletContext.Provider value={{ balance, ledger, credit, debit, debitWithStatus, reconcileEntry, addLedgerEntry }}>
       {children}
     </DemoWalletContext.Provider>
   );

@@ -19,7 +19,7 @@ function getSellerStateCode() {
 }
 
 export function RetailerLedger() {
-  const { balance, ledger, debit } = useDemoWallet();
+  const { balance, ledger, debitWithStatus, reconcileEntry } = useDemoWallet();
   const [account, setAccount] = useState("");
   const [ifsc, setIfsc] = useState("");
   const [mode, setMode] = useState("IMPS");
@@ -74,20 +74,40 @@ export function RetailerLedger() {
     const commission = Math.max(5, Math.min(25, Math.round(value * 0.001)));
     const netDebit = value + commission;
     const utr = `PAYOUT${Date.now().toString().slice(-9)}`;
-    if (!debit(netDebit, `${mode} Bank Payout`, "PAYOUT")) {
+    const existing = ledger.find((entry) => entry.name === `${mode} Bank Payout` && entry.amount === netDebit && entry.at.startsWith(new Date().toISOString().slice(0, 10)));
+    if (existing) {
+      setError("Duplicate payout blocked. Open the existing entry or retry only after settlement changes.");
+      return;
+    }
+    const payout = debitWithStatus(netDebit, `${mode} Bank Payout`, "PAYOUT", "Pending");
+    if (!payout) {
       setError("Insufficient wallet balance for payout plus commission.");
       return;
     }
-    setReceipt(`Payout submitted — ₹${value.toLocaleString("en-IN")} via ${mode}; commission ₹${commission}. UTR ${utr}.`);
+    setReceipt(`Payout queued — ₹${value.toLocaleString("en-IN")} via ${mode}; commission ₹${commission}. UTR ${utr}.`);
     setThermalReceipt({
-      transactionId: utr,
+      transactionId: payout.id,
       mode,
       bankAccountLast4: account.replace(/\D/g, "").slice(-4),
       amount: value,
       commission,
       netDebit,
-      status: "Success",
+      status: "Pending",
       createdAt: new Date().toLocaleString("en-IN"),
+    });
+    window.setTimeout(() => reconcileEntry(payout.id, "Success"), 1200);
+  }
+
+  function openThermalReceipt(entry: (typeof ledger)[number]) {
+    setThermalReceipt({
+      transactionId: entry.id,
+      mode: entry.name.includes("IMPS") ? "IMPS" : entry.name.includes("NEFT") ? "NEFT" : "Payout",
+      bankAccountLast4: "----",
+      amount: entry.amount,
+      commission: 0,
+      netDebit: entry.amount,
+      status: entry.status === "Success" ? "Success" : entry.status === "Failed" ? "Failed" : "Pending",
+      createdAt: entry.at ? new Date(entry.at).toLocaleString("en-IN") : "Previous demo",
     });
   }
 
@@ -215,7 +235,7 @@ export function RetailerLedger() {
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-              <tr><th className="py-3">Transaction</th><th>Service</th><th>Amount</th><th>Status</th><th>Date</th></tr>
+              <tr><th className="py-3">Transaction</th><th>Service</th><th>Amount</th><th>Status</th><th>Date</th><th>Receipt</th></tr>
             </thead>
             <tbody>
               {filtered.map((entry) => (
@@ -224,9 +244,16 @@ export function RetailerLedger() {
                   <td className={entry.type === "credit" ? "font-semibold text-emerald-700" : "font-semibold text-slate-900"}>{entry.type === "credit" ? "+" : "-"} ₹{entry.amount.toLocaleString("en-IN")}</td>
                   <td><span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">{entry.status}</span></td>
                   <td className="text-slate-500">{entry.at ? new Date(entry.at).toLocaleString("en-IN") : "Previous demo"}</td>
+                  <td className="py-3">
+                    {(entry.name.includes("Payout") || entry.name.includes("Money Transfer")) && (
+                      <Button type="button" variant="outline" size="sm" onClick={() => openThermalReceipt(entry)} className="rounded-lg">
+                        <Printer className="mr-1 h-3.5 w-3.5" /> Receipt
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-slate-500">No transactions match your filter.</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-slate-500">No transactions match your filter.</td></tr>}
             </tbody>
           </table>
         </div>
