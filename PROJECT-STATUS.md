@@ -59,6 +59,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | M3: Added sandbox OTP/payout/RD provider contracts, release QA documentation and provider contract smoke coverage. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | M2: Added authoritative DB wallet/ledger reads, JWT expiry/refresh/logout, per-user MPIN verification and frontend session expiry synchronization. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | M1 slice 2: Added payout/DMT reconciliation states, duplicate retry protection and ledger thermal receipt actions; API smoke now covers insufficient balance and duplicate idempotency replay. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | M1 first slice: Move-to-Bank commission/net-debit flow and 58mm thermal receipt component; aligned DB/auth documentation with local MySQL live-test and in-memory fallback modes. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |

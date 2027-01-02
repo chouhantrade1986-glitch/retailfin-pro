@@ -4,6 +4,7 @@ import express from "express";
 import { createHash, createHmac, timingSafeEqual, randomBytes, scrypt as scryptCallback } from "node:crypto";
 import { promisify } from "node:util";
 import { databaseEnabled, getDatabaseMode, pool, withDbTransaction } from "./db.js";
+import { createProviderRegistry } from "./providers/index.js";
 
 const scrypt = promisify(scryptCallback);
 const app = express();
@@ -26,6 +27,7 @@ const pendingIdempotency = new Map();
 const refreshTokens = new Map();
 const accessTokenTtlSeconds = 900;
 const refreshTokenTtlSeconds = 7 * 24 * 60 * 60;
+const providers = createProviderRegistry();
 
 app.use((request, _response, next) => {
   request.auditContext = {
@@ -44,7 +46,34 @@ app.get("/api/health", async (_request, response) => {
     database: "retailfin_pro_db",
     mode: db.mode,
     dbReady: db.dbReady,
+    providers: providers.mode,
   });
+});
+
+app.post("/api/providers/otp/request", (request, response) => {
+  providers.otp.requestOtp({
+    mobile: String(request.body.mobile || ""),
+    purpose: request.body.purpose === "transaction" ? "transaction" : "login",
+  }).then((result) => response.json({ ok: true, data: result }));
+});
+
+app.post("/api/providers/payout", async (request, response) => {
+  const result = await providers.payout.submitPayout({
+    amount: Number(request.body.amount),
+    bankAccountLast4: String(request.body.bankAccountLast4 || "").slice(-4),
+    mode: request.body.mode === "NEFT" ? "NEFT" : "IMPS",
+    idempotencyKey: request.header("Idempotency-Key") || "",
+  });
+  response.json({ ok: true, data: result });
+});
+
+app.post("/api/providers/rd/capture", async (request, response) => {
+  const result = await providers.rd.capture({
+    bank: String(request.body.bank || ""),
+    operation: request.body.operation || "Balance Enquiry",
+    sessionId: String(request.body.sessionId || `RD-${randomBytes(4).toString("hex")}`),
+  });
+  response.json({ ok: true, data: result });
 });
 
 app.post("/api/auth/login", async (request, response) => {

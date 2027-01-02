@@ -31,6 +31,26 @@ async function main() {
   assert(health.body.ok === true, "health contract should contain ok=true");
   assert(health.body.mode === "in-memory", "local smoke health should report in-memory mode");
   assert(health.body.dbReady === false, "local smoke health should report dbReady=false");
+  assert(health.body.providers === "sandbox-mock", "local smoke health should report sandbox provider mode");
+
+  const otpProvider = await request("/api/providers/otp/request", {
+    method: "POST",
+    body: JSON.stringify({ mobile: "9876543210", purpose: "login" }),
+  });
+  assert(otpProvider.response.status === 200 && otpProvider.body.data.challengeId, "OTP provider contract should return a challenge");
+
+  const payoutProvider = await request("/api/providers/payout", {
+    method: "POST",
+    headers: { "Idempotency-Key": `provider-${randomBytes(6).toString("hex")}` },
+    body: JSON.stringify({ amount: 100, bankAccountLast4: "1234", mode: "IMPS" }),
+  });
+  assert(payoutProvider.response.status === 200 && payoutProvider.body.data.providerRef, "Payout provider contract should return a provider reference");
+
+  const rdProvider = await request("/api/providers/rd/capture", {
+    method: "POST",
+    body: JSON.stringify({ bank: "Demo Bank", operation: "Balance Enquiry", sessionId: "RD-SMOKE" }),
+  });
+  assert(rdProvider.response.status === 200 && rdProvider.body.data.maskedIdentity === "[Aadhaar Redacted]", "RD contract should preserve masked identity");
 
   const login = await request("/api/auth/login", {
     method: "POST",

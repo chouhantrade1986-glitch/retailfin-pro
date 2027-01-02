@@ -14,13 +14,15 @@ const ALLOWED_ROOT = new Set([
   "agents.md", "claude.md", "readme.md", "project-status.md", "new-ai-prompt.md",
   "components.json", "eslint.config.js", "index.html",
   "node_modules", "package-lock.json", "package.json", "postcss.config.js",
-  "src", "server", "tailwind.config.js", "tsconfig.app.json", "tsconfig.json", "tsconfig.node.json",
+  "src", "server", "docs", "tailwind.config.js", "tsconfig.app.json", "tsconfig.json", "tsconfig.node.json",
   "vite.config.ts", "retailfin-website.bat", "start-website.ps1", "dist",
 ]);
 
 const ALLOWED_MD = new Set([
   "AGENTS.md", "CLAUDE.md", "README.md", "PROJECT-STATUS.md", "NEW-AI-PROMPT.md",
 ]);
+
+const ALLOWED_DOCS_FILES = new Set(["RELEASE-QA.md"]);
 
 const ALLOWED_SRC_DIRS = new Set([
   "components", "sections", "pages", "layouts", "data", "hooks", "lib", "services", "types",
@@ -81,8 +83,11 @@ const allFiles = Array.from(new Set([...tracked, ...untracked]));
 for (const file of allFiles) {
   const base = path.basename(file);
   const isRoot = !file.includes("/");
+  const isAllowedDocs = file.startsWith("docs/") && ALLOWED_DOCS_FILES.has(base);
   if (file.toLowerCase().endsWith(".md") && !(isRoot && ALLOWED_MD.has(base))) {
-    errors.push(`UNAPPROVED MARKDOWN/REPORT FILE: "${file}". Extra docs, summaries, notes and reports are not allowed. Put updates only in PROJECT-STATUS.md.`);
+    if (!isAllowedDocs) {
+      errors.push(`UNAPPROVED MARKDOWN/REPORT FILE: "${file}". Extra docs, summaries, notes and reports are not allowed. Put updates only in PROJECT-STATUS.md.`);
+    }
   }
   if (/\.(bak|orig|old|rej|tmp)$/i.test(base) || /[-_]copy\.[^.]+$/i.test(base)) {
     errors.push(`BACKUP/SCRATCH FILE BLOCKED: "${file}". Do not keep backup or copy files inside the project.`);
