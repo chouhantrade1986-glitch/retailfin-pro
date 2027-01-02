@@ -2,7 +2,7 @@ import { randomBytes, scryptSync } from "node:crypto";
 import { spawn } from "node:child_process";
 
 const port = 3199;
-const baseUrl = `http://127.0.0.1:${port}`;
+const baseUrl = `http://localhost:${port}`;
 const jwtSecret = `test-${randomBytes(24).toString("hex")}`;
 const mpin = "1234";
 const salt = randomBytes(16).toString("hex");
@@ -83,6 +83,7 @@ async function main() {
 
 main().catch((error) => {
   console.error(error);
+  if (serverOutput) console.error(serverOutput);
   process.exitCode = 1;
 });
 

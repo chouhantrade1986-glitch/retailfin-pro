@@ -33,6 +33,7 @@ Implemented features:
 
 ## 5. Approved Roadmap & Next Action
 - **Next Action:** Production-Ready Frontend v1.0 is complete; future licensed APIs/backend deployment require explicit owner approval.
+- **Locked M1 Direction:** Move-to-Bank / Payout with commission slab first; 58mm thermal receipt (print CSS); in-memory fallback remains default, while local MySQL `retailfin_pro_db` is the primary live-test mode.
 - **Approved Roadmap (Owner Approved):**
   - **Phase 1 (Quick UX/Session Polish + Shared State):**
     - `[x] P1.1`: Save `city` in `AuthDialog` (`rfp_user`), fix `operator-name` A11y in `BillPayments`, add `setTimeout` unmount cleanup.
@@ -58,6 +59,7 @@ Implemented features:
 ## 8. Session Log (Append Newest Entry at Top)
 | Date | AI / Agent | Summary of Changes | Build Verified? |
 | --- | --- | --- | --- |
+| 2027-01-02 | Copilot | M1 first slice: Move-to-Bank commission/net-debit flow and 58mm thermal receipt component; aligned DB/auth documentation with local MySQL live-test and in-memory fallback modes. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | Fixed admin demo session hydration flicker with explicit loading/access UI, and added live MySQL persistence paths for wallet, transactions, KYC, tickets with in-memory fallback. | Yes (`check:rules` + full ESLint + route smoke + `npm run test:api` + `npm run build`) |
 | 2027-01-02 | Copilot | R3 phase 1: Strengthened secret/rfp storage gate checks and added API contract smoke tests for health, auth/RBAC denial, MPIN and idempotency replay. | Yes (`check:rules` + full ESLint + route smoke + `npm run build` + `npm run test:api`) |
 | 2027-01-02 | Copilot | R2 phase 2: Added bearer/idempotency/timeout/abort/structured errors to API client and privacy-safe structured audit logs for auth, transactions and admin actions. | Yes (`check:rules` + full ESLint + route smoke + `npm run build`) |

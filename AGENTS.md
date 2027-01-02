@@ -82,6 +82,12 @@ Run these inside `C:\Users\Lenovo E530\Documents\fintech-website`:
   - Keep demo honesty: simulated payments/logins marked as demo; every browser `localStorage` key must use the `rfp_` prefix (e.g., `rfp_user`, `rfp_leads`, `rfp_wallet`, `rfp_ledger`) so storage never collides with other local apps.
   - Backend isolation (Phase 4): keep `.env` strictly inside `C:\Users\Lenovo E530\Documents\fintech-website` (never committed) and use a dedicated database name such as `retailfin_pro_db`.
 
+## 10. Active DB/Auth Mode (Locked for M1)
+- Default backend mode remains in-memory fallback for demo and local API smoke tests.
+- Local MySQL live testing uses `MYSQL_HOST`/`DB_ENABLED=true` with database `retailfin_pro_db`.
+- JWT/RBAC and hashed MPIN helpers are present; production OTP, refresh-token lifecycle, provider licensing and real credential issuance remain deferred.
+- Frontend demo sessions use `rfp_user`; backend auth is authoritative once API mode is enabled.
+
 ## 7. Security (Public Repository — Zero Tolerance, Mechanically Enforced)
 
 - Staged changes are scanned by the pre-commit hook for GitHub tokens (`ghp_`, `gho_`, `github_pat_`...), OpenAI-style keys (`sk-...`) and private keys.

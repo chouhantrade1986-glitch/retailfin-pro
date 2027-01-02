@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useDemoWallet } from "@/hooks/useDemoWallet";
 import { INDIAN_STATE_CODES } from "@/lib/gst";
 import { MpinDialog } from "@/components/MpinDialog";
+import { ThermalReceipt, type ThermalReceiptData } from "@/components/ThermalReceipt";
 
 function getSellerStateCode() {
   try {
@@ -27,6 +28,7 @@ export function RetailerLedger() {
   const [status, setStatus] = useState("All");
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
+  const [thermalReceipt, setThermalReceipt] = useState<ThermalReceiptData | null>(null);
   const [mpinOpen, setMpinOpen] = useState(false);
   const [hsnSac, setHsnSac] = useState("998431");
   const [taxableValue, setTaxableValue] = useState("1000");
@@ -59,8 +61,9 @@ export function RetailerLedger() {
       setError("Enter a valid payout amount.");
       return;
     }
-    if (value > balance) {
-      setError("Insufficient wallet balance.");
+    const commission = Math.max(5, Math.min(25, Math.round(value * 0.001)));
+    if (value + commission > balance) {
+      setError("Insufficient wallet balance for payout plus commission.");
       return;
     }
     setMpinOpen(true);
@@ -68,9 +71,24 @@ export function RetailerLedger() {
 
   function executePayout() {
     const value = Number(payoutAmount);
+    const commission = Math.max(5, Math.min(25, Math.round(value * 0.001)));
+    const netDebit = value + commission;
     const utr = `PAYOUT${Date.now().toString().slice(-9)}`;
-    debit(value, `${mode} Bank Payout`, "PAYOUT");
-    setReceipt(`Payout submitted — ₹${value.toLocaleString("en-IN")} via ${mode}. UTR ${utr}.`);
+    if (!debit(netDebit, `${mode} Bank Payout`, "PAYOUT")) {
+      setError("Insufficient wallet balance for payout plus commission.");
+      return;
+    }
+    setReceipt(`Payout submitted — ₹${value.toLocaleString("en-IN")} via ${mode}; commission ₹${commission}. UTR ${utr}.`);
+    setThermalReceipt({
+      transactionId: utr,
+      mode,
+      bankAccountLast4: account.replace(/\D/g, "").slice(-4),
+      amount: value,
+      commission,
+      netDebit,
+      status: "Success",
+      createdAt: new Date().toLocaleString("en-IN"),
+    });
   }
 
   function downloadCsv() {
@@ -132,7 +150,14 @@ export function RetailerLedger() {
         {receipt && <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{receipt}</p>}
         <Button type="submit" className="mt-5 h-11 rounded-xl bg-blue-600">Submit Payout</Button>
       </form>
-      <MpinDialog open={mpinOpen} title="Confirm bank payout" amount={Number(payoutAmount) || 0} onOpenChange={setMpinOpen} onConfirmed={executePayout} />
+      <MpinDialog
+        open={mpinOpen}
+        title="Confirm bank payout"
+        amount={(Number(payoutAmount) || 0) + Math.max(5, Math.min(25, Math.round((Number(payoutAmount) || 0) * 0.001)))}
+        onOpenChange={setMpinOpen}
+        onConfirmed={executePayout}
+      />
+      {thermalReceipt && <ThermalReceipt receipt={thermalReceipt} />}
 
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="font-display text-xl font-bold">GST invoice preview</h2>

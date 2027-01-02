@@ -23,6 +23,7 @@ npm run preview  # preview production build locally
 - Set `VITE_API_MODE=api` and `VITE_API_BASE_URL` only when an authenticated Node/Express API is deployed.
 - The browser API contract is defined by `src/lib/apiClient.ts`. Production API endpoints must enforce authentication, authorization, idempotency and server-side MPIN verification.
 - Planned MySQL database: `retailfin_pro_db`. Do not store real Aadhaar/PAN values or secrets in browser storage or public logs.
+- Database/auth status: demo mode uses the safe in-memory fallback; local live testing enables MySQL with `DB_ENABLED=true` and `MYSQL_HOST`. JWT/RBAC and hashed MPIN verification are starter contracts; real OTP/provider lifecycle remains deferred.
 - Run `npm run check:rules`, `npm run build`, and smoke-test `/app`, `/app/retailer`, `/app/kyc`, `/app/admin`, `/app/extended`, and `/app/support` before deployment.
 - Production deploy the `dist/` directory behind HTTPS. Configure SPA fallback/rewrite to `index.html` for `/app/*` routes.
 
@@ -116,9 +117,9 @@ npm run server:dev    # start with Node watch mode
 ```
 
 - `server/schema.sql` creates `retailfin_pro_db` and the Users, Wallet, Ledger, KYC_GST_Profiles, and Tickets tables.
-- `server/src/index.js` provides `/api/health` plus starter mock routes matching `src/lib/apiClient.ts`.
+- `server/src/index.js` provides `/api/health`, authenticated starter routes, optional MySQL persistence and safe in-memory fallback matching `src/lib/apiClient.ts`.
 - Copy `server/.env.example` to `server/.env` for local configuration. The real database credentials must remain local and ignored.
-- The starter routes are intentionally mock/in-memory; production requires authenticated, transactional MySQL implementation, server-side MPIN verification and licensed provider integration.
+- Default local smoke tests use the in-memory fallback. Set `DB_ENABLED=true` and `MYSQL_HOST` for live local MySQL testing against `retailfin_pro_db`; production still requires complete auth lifecycle, transaction hardening and licensed provider integration.
 
 ## Sections & Interactive Features
 - **Header** — sticky navigation, mobile slide-over menu, demo Login / Sign Up modal with validation and local session persistence.
